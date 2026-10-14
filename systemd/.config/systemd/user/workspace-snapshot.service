@@ -1,0 +1,17 @@
+[Unit]
+Description=Workspace snapshot with a resumable checkpoint
+Documentation=file:%h/dotfiles/scripts/workspace_snapshot.go
+After=local-fs.target
+
+[Service]
+Type=oneshot
+Environment=SNAPSHOT_ROOT=%h/dotfiles
+Environment=SNAPSHOT_STATE=%h/.local/state/workspace-snapshot/dotfiles.jsonl
+ExecStart=%h/.local/bin/workspace-snapshot -root ${SNAPSHOT_ROOT} -state-file ${SNAPSHOT_STATE} -out-dir %h/.local/state/workspace-snapshot/archives -keep 3
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20
+IOWeight=20
+TimeoutStartSec=3600
+NoNewPrivileges=true
+PrivateTmp=true

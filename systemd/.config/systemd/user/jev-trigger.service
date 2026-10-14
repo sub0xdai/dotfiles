@@ -1,0 +1,32 @@
+[Unit]
+Description=Jev log classifier that opens a durable Pi session on a detected error
+Documentation=file:%h/dotfiles/scripts/jev_trigger.go
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=HOME=%h
+Environment=PATH=%h/.pi/agent/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/jev-trigger \
+  -source journal \
+  -priority warning \
+  -threshold 0.75 \
+  -margin 0.15 \
+  -batch-lines 40 \
+  -cooldown 900s \
+  -max-per-hour 3 \
+  -dedupe-window 1h \
+  -settle-timeout 300s \
+  -state-dir %h/.local/state/jev-trigger \
+  -session-dir %h/.local/state/jev-trigger/sessions \
+  -pi %h/.pi/agent/bin/pi
+Restart=always
+RestartSec=15
+Nice=10
+CPUWeight=20
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

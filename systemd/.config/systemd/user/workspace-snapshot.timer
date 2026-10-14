@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily workspace snapshot
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=900
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
