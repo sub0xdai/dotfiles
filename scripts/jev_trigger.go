@@ -78,7 +78,7 @@ func defaults() config {
 	return config{
 		directory:    state,
 		source:       "journal",
-		priority:     "warning",
+		priority:     "err",
 		since:        defaultSince,
 		stream:       true,
 		threshold:    defaultThreshold,
@@ -103,7 +103,7 @@ func parseConfig(args []string) (config, error) {
 	flags.StringVar(&cfg.source, "source", cfg.source, "journal or file")
 	flags.StringVar(&cfg.file, "file", "", "log file to read when -source file")
 	flags.StringVar(&cfg.unit, "unit", "", "journalctl unit filter")
-	flags.StringVar(&cfg.priority, "priority", cfg.priority, "journalctl priority filter")
+	flags.StringVar(&cfg.priority, "priority", cfg.priority, "priority ceiling, err by default")
 	flags.DurationVar(&cfg.since, "since", cfg.since, "initial journal window")
 	flags.BoolVar(&cfg.stream, "stream", true, "follow the journal")
 	flags.BoolVar(&cfg.once, "once", false, "read one window and exit")
