@@ -42,8 +42,6 @@ alias ssha='eval $(ssh-agent) && ssh-add'
 alias virt='virt-manager'
 alias weather='curl wttr.in/melbourne'
 alias fman='print -rl -- ${(ko)commands} | fzf | xargs man'
-alias speed='speedtest-cli --simple'
-alias pomo='pomo start -t'
 alias goproj='~/dotfiles/scripts/setup_go.sh'
 alias installed='~/dotfiles/scripts/installed.sh'
 alias i3-msg='i3-msg -s $(ls /run/user/1000/i3/ipc-socket.*)'
@@ -53,13 +51,14 @@ alias gs='git status --short'
 alias wiki="wikiman"
 alias burpsuite="$HOME/dotfiles/scripts/run-burpsuite.sh"
 alias wireshark="$HOME/dotfiles/scripts/run-wireshark.sh"
+alias pentest='firefox -P pentest'
+alias trust-ca="$HOME/dotfiles/scripts/trust-ca.sh"
 alias C='claude --dangerously-skip-permissions'
 alias cog-sse='docker run -d -e TRANSPORT_MODE=sse --env-file $HOME/cognee-mcp/.env -p 8000:8000 -v cognee_data:/app/.venv/lib/python3.12/site-packages/cognee/.cognee_system cognee/cognee-mcp:main'
 alias reset='setxkbmap -layout us' # Reset i3 after this
 alias activate='source .venv/bin/activate'
 alias yz='yazi' 
 alias note='vim ~/1-projects/vaults/sub0x_vault/scratchpad.md'
-alias gemini='gemini -y'
 alias cc-clean='pkill -f "claude" && echo "cleaned"'
 alias cp='cp -i'
 alias mv='mv -i'
@@ -445,7 +444,6 @@ export PERL_MM_OPT="INSTALL_BASE=$HOME/perl5"
 export ARISTOTLE_API_KEY="$(cat ~/.secrets/lean.txt 2>/dev/null)"
 
 # Source additional configurations
-[ -f "$HOME/.secrets" ] && source "$HOME/.secrets"
 if [ -f "$HOME/dotfiles/.env" ]; then
     while IFS= read -r _env_line || [ -n "$_env_line" ]; do
         case $_env_line in

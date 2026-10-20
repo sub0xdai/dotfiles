@@ -1,0 +1,15 @@
+{
+  "odin-main": {
+    "prefix": ["odinmain", "omain"],
+    "body": [
+      "package main",
+      "",
+      "import \"core:fmt\"",
+      "",
+      "main :: proc() {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Odin: package main, core:fmt import, empty main"
+  }
+}

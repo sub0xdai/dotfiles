@@ -127,3 +127,6 @@ pi() {
   fi
 }
 
+
+# Vite+ bin (https://viteplus.dev)
+. "/home/m0xu/.config/vite-plus/env"

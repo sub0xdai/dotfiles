@@ -1,0 +1,13 @@
+{
+  "zig-main": {
+    "prefix": ["zigmain", "zmain"],
+    "body": [
+      "const std = @import(\"std\");",
+      "",
+      "pub fn main() !void {",
+      "    $0",
+      "}"
+    ],
+    "description": "Zig: import std, empty main"
+  }
+}

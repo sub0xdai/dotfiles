@@ -32,3 +32,6 @@ alias claude-mem='bun "/home/m0xu/.claude/plugins/marketplaces/thedotmack/plugin
 
 # secrets — non-version-controlled, keep at bottom
 [ -f ~/.secrets.sh ] && source ~/.secrets.sh
+
+# Vite+ bin (https://viteplus.dev)
+. "/home/m0xu/.config/vite-plus/env"

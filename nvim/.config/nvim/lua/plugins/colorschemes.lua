@@ -7,7 +7,6 @@ return {
 		--            nordbones, tokyobones, seoulbones, duckbones, zenburned, kanagawabones
 		lazy = true,
 		config = function()
-			-- Every variant needs its own transparent_background set
 			local variants = { "zenbones", "zenwritten", "neobones", "vimbones",
 				"rosebones", "forestbones", "nordbones", "tokyobones",
 				"seoulbones", "duckbones", "zenburned", "kanagawabones" }
@@ -22,10 +21,8 @@ return {
 		"vague2k/vague.nvim",
 		config = function()
 			require("vague").setup({
-				-- optional configuration here
 				transparent = true,
 				style = {
-					-- "none" is the same thing as default. But "italic" and "bold" are also valid options
 					boolean = "none",
 					number = "none",
 					float = "none",

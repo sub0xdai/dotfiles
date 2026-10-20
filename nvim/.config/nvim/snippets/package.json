@@ -1,0 +1,15 @@
+{
+  "name": "local-snippets",
+  "contributes": {
+    "snippets": [
+      {
+        "language": ["zig"],
+        "path": "./zig.json"
+      },
+      {
+        "language": ["odin"],
+        "path": "./odin.json"
+      }
+    ]
+  }
+}
