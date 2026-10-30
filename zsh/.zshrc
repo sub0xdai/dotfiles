@@ -8,10 +8,527 @@ ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
 
 # ─── Runtime shims & completions — injected before framework init ───
 export PATH="$HOME/.local/share/mise/shims:$PATH"
-fpath=($HOME/.local/share/mise/completions $fpath $ZSH_CUSTOM/plugins/zsh-autosuggestions $ZSH_CUSTOM/plugins/zsh-syntax-highlighting $ZSH_CUSTOM/plugins/zsh-defer)
+fpath=(
+  $HOME/.local/share/mise/completions
+  $fpath
+  $ZSH_CUSTOM/plugins/zsh-autosuggestions
+  $ZSH_CUSTOM/plugins/zsh-syntax-highlighting
+  $ZSH_CUSTOM/plugins/zsh-defer
+)
 
-# ─── Source shared configuration ───
-source ~/.shell_common
+# Kanso Zen colors for eza
+export EZA_COLORS="\
+da=38;5;145:\
+uu=38;5;145:\
+sn=38;5;139:\
+sb=38;5;139:\
+ur=38;5;108:\
+uw=38;5;180:\
+ux=38;5;174:\
+ue=38;5;174:\
+gr=38;5;108:\
+gw=38;5;180:\
+gx=38;5;174:\
+tr=38;5;108:\
+tw=38;5;180:\
+tx=38;5;174:\
+di=38;5;109:\
+ln=38;5;103:\
+ex=38;5;174:\
+fi=38;5;251:\
+*.lua=38;5;179"
+
+
+
+
+# Common aliases
+alias cls="clear"
+alias ls='eza --icons --group-directories-first --color=always'
+alias ll='eza -lah --icons --group-directories-first --color=always'
+alias la='eza -a --icons --group-directories-first --color=always'
+alias l='eza -F --icons --group-directories-first --color=always'
+alias l.='eza -a | grep -E "^\." --color=always' # Show only dot files
+alias vim='nvim'
+alias vi='nvim'
+alias nano='nvim'
+alias alert='/home/m0xu/dotfiles/scripts/alert.sh'
+alias fetch='fastfetch'
+alias shutdown='sync; shutdown -h now'
+alias tor='cd ~/Documents/tor-browser && ./start-tor-browser.desktop'
+alias commit='git add -A; git commit -m'
+ssha() { [ -n "$SSH_AUTH_SOCK" ] || eval "$(ssh-agent -s)"; ssh-add "$@"; }
+alias virt='virt-manager'
+alias weather='curl wttr.in/melbourne'
+alias fman='print -rl -- ${(ko)commands} | fzf | xargs man'
+alias goproj='~/dotfiles/scripts/setup_go.sh'
+alias installed='~/dotfiles/scripts/installed.sh'
+alias i3-msg='i3-msg -s "$(ls -t /run/user/$(id -u)/i3/ipc-socket.* 2>/dev/null | head -1)"'
+alias sysinfo='~/dotfiles/scripts/my_system.sh'
+alias lg='lazygit'
+alias gs='git status --short'
+gd() { git diff "$@" ':!*lock'; }
+alias hl='rg --passthru'
+alias suod='sudo'
+alias gerp='grep'
+alias chomd='chmod'
+command -v xdg-open &>/dev/null && alias open='xdg-open'
+alias wiki="wikiman"
+alias burpsuite="$HOME/dotfiles/scripts/run-burpsuite.sh"
+alias wireshark="$HOME/dotfiles/scripts/run-wireshark.sh"
+alias pentest='firefox -P pentest'
+alias trust-ca="$HOME/dotfiles/scripts/trust-ca.sh"
+alias C='claude --dangerously-skip-permissions'
+alias cog-sse='docker run -d -e TRANSPORT_MODE=sse --env-file $HOME/cognee-mcp/.env -p 8000:8000 -v cognee_data:/app/.venv/lib/python3.12/site-packages/cognee/.cognee_system cognee/cognee-mcp:main' # @waiver TB-09: alias body is a single-quoted string
+alias reset='setxkbmap -layout us' # Reset i3 after this
+alias activate='source .venv/bin/activate'
+alias yz='yazi' 
+alias note='vim ~/1-projects/vaults/sub0x_vault/scratchpad.md'
+alias cc-clean='pkill -f "claude" && echo "cleaned"'
+alias cp='cp -i'
+alias mv='mv -i'
+alias mkdir='mkdir -p'
+alias rm=' rm -I --preserve-root'
+alias yayf="yay -Slq | fzf --multi --preview 'yay -Sii {1}' --preview-window=down:75% \
+  | xargs -ro yay -S"
+alias sio="sioyek"
+alias limusic='limusic-app'
+alias v="nvim"
+
+# Initialize a new project with your 'Ascended' AI configuration
+alias c-init='cp -rn ~/.claude_template/* . && echo "🚀 Minimalist AI context initialized."'
+
+# System maintenance aliases with path expansion
+alias sysmaint='$HOME/dotfiles/scripts/sysmaintenance.sh'
+alias sm='sysmaint'
+alias sysm='sysmaint'  # Alternative short form
+
+alias kebab='$HOME/dotfiles/scripts/kebab_case.sh'
+
+yay() { PATH=/usr/bin:$PATH command yay "$@"; }
+makepkg() { PATH=/usr/bin:$PATH command makepkg "$@"; }
+
+# Function to find the project root and copy project_index.md
+cpi() {
+    # Find the root of the git repository
+    local root_dir=$(git rev-parse --show-toplevel)
+
+    # Check if a root directory was found
+    if [ -z "$root_dir" ]; then
+        echo "Error: Not a git repository. Cannot find project root."
+        return 1
+    fi
+
+    local index_file="$root_dir/project_index.md"
+
+    # Check if the index file exists
+    if [ ! -f "$index_file" ]; then
+        echo "Error: project_index.md not found in project root ($root_dir)."
+        return 1
+    fi
+
+    # Copy the file's content to the clipboard
+    copyq copy - < "$index_file"
+    echo "✅ project_index.md copied to clipboard."
+}
+
+
+
+
+#  Open tar or zip
+peel() {
+  if [ -z "$1" ]; then
+    echo "Usage: peel <archive>" >&2
+    return 1
+  fi
+
+  if [ ! -f "$1" ]; then
+    echo "peel: '$1' not found" >&2
+    return 1
+  fi
+
+  if [[ "$1" == *.zip ]]; then
+    unzip "$1"
+  else
+    tar xf "$1"
+  fi
+}
+
+# Open the current path or file in GitHub
+gho() {
+	local file=$1
+	local remote=${2:-origin}
+
+	# get the git root dir, branch, and remote URL
+	local gr=$(git rev-parse --show-toplevel)
+	local branch=$(git rev-parse --abbrev-ref HEAD)
+	local url=$(git config --get "remote.$remote.url")
+
+	[[ -n $gr && -n $branch && -n $url ]] || return 1
+
+	# construct the path
+	local relpath=${PWD/#$gr/}
+	[[ -n $file ]] && relpath+=/$file
+
+	local rest user repo
+	case $url in
+		*://*) rest=${url#*://}; rest=${rest#*/} ;;
+		*:*)   rest=${url#*:} ;;
+		*)     return 1 ;;
+	esac
+	user=${rest%%/*}
+	repo=${rest#*/}
+	repo=${repo%.git}
+
+	url="https://github.com/$user/$repo/tree/$branch$relpath"
+	echo "$url"
+	xdg-open "$url"
+}
+
+# New typst doc — scaffolds a math note using the @local stoic AMOLED template
+# Usage: typnote [filename]  (defaults to main.typ)
+# Theme lives at ~/.cache/typst/packages/local/stoic/1.0.0/
+typnote() {
+  local filename="${1:-main.typ}"
+  [[ "$filename" != *.typ ]] && filename="${filename}.typ"
+
+  if [[ ! -f "$filename" ]]; then
+    cat > "$filename" << 'EOF'
+#import "@local/stoic:1.0.0": stoic-doc
+#show: stoic-doc
+
+=
+EOF
+  fi
+  nvim "$filename"
+}
+# Git remote set functions
+git_sub0x() {
+    REPO=${1:-$(basename $(pwd))}
+    git remote set-url origin git@github-sub0xdai:sub0xdai/$REPO.git
+}
+
+gmb() {
+    local main
+    main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) || return 1
+    main=${main#origin/}
+    [[ -n $main ]] || return 1
+    echo "$main"
+}
+
+migrate_repo() {
+    echo "Target (1: sub0xdai-git, 2: tehuti-git):"
+    read choice
+    
+    target_dir="$HOME/1-projects/"
+    target_user=""
+    target_email=""
+    
+    if [ "$choice" = "1" ]; then
+        target_dir+="sub0xdai-git"
+        target_user="sub0xdai"
+        target_email="$SUB0X_EMAIL"
+    else
+        target_dir+="tehuti-git"
+        target_user="tehuticode"
+        target_email="$TEHUTI_EMAIL"
+    fi
+
+    mv "$1" "$target_dir/"
+    cd "$target_dir/$1"
+    git config --local user.name "$target_user"
+    git config --local user.email "$target_email"
+}
+
+# Dir colors for traditional ls
+if command -v dircolors &> /dev/null; then
+    if [ -r ~/.dircolors ]; then
+        eval "$(dircolors -b ~/.dircolors)"
+    else
+        eval "$(dircolors -b)"
+    fi
+else
+    # Fallback color configuration matching Kanso Zen theme
+    export LS_COLORS='di=38;5;109:ln=38;5;103:so=38;5;145:pi=38;5;145:ex=38;5;174:bd=38;5;109:cd=38;5;109:su=38;5;145:sg=38;5;145:tw=38;5;180:ow=38;5;109' # @waiver TB-09: one colon-separated string
+fi
+
+# Tmux aliases (session connect/attach/switch handled by sesh)
+alias trs='tmux rename-session -t'
+alias tls='tmux list-sessions'
+alias tks='tmux kill-session -t'
+alias tsave='tmux run-shell ~/.tmux/plugins/tmux-resurrect/scripts/save.sh'
+alias trestore='tmux run-shell ~/.tmux/plugins/tmux-resurrect/scripts/restore.sh'
+alias tsd='tsave && tmux detach'
+alias tds='tmux detach'
+alias tm="tmux"
+
+# todo.txt via tuxedo (https://github.com/webstonehq/tuxedo)
+# `t` is the sesh picker below, so the TUI is `td`.
+export TODO_DIR="$HOME/todo" # @waiver TB-10: TODO_DIR is a tuxedo variable name
+export TODO_FILE="$TODO_DIR/todo.txt" # @waiver TB-10: tuxedo variable
+export DONE_FILE="$TODO_DIR/done.txt" # @waiver TB-10: tuxedo variable
+alias td='tuxedo'        # TUI
+alias tl='tuxedo ls'     # list (tl @work, tl +proj)
+alias ta='tuxedo add'    # add (ta "call dentist tomorrow")
+
+# Session picker — sesh + fzf entry point (works outside tmux)
+# Tokyo Night palette
+t() {
+  sesh connect "$(
+    sesh list -i | fzf \
+      --ansi --no-sort --no-multi \
+      --prompt '  ' \
+      --pointer '▌' \
+      --color 'fg:#a9b1d6,bg:-1,hl:#7aa2f7,fg+:#c0caf5,bg+:#292e42,hl+:#7dcfff' \
+      --color 'info:#e0af68,prompt:#bb9af7,pointer:#7dcfff,marker:#9ece6a,spinner:#bb9af7' \
+      --color 'border:#414868,label:#c0caf5,header:#7aa2f7' \
+      --layout reverse \
+      --height 60% \
+      --border rounded \
+      --border-label ' sesh ' \
+      --border-label-pos 2 \
+      --padding 1 \
+      --margin 1 \
+      --bind 'tab:down,btab:up' \
+      --bind 'esc:abort'
+  )"
+}
+
+
+# Yazi shell wrapper
+function y() {
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd # @waiver TB-10: mktemp template
+	yazi "$@" --cwd-file="$tmp"
+	if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+		builtin cd -- "$cwd"
+	fi
+	rm -f -- "$tmp"
+}
+
+# Reload shell configuration files
+reload() {
+    # exec replaces current shell process — no hook duplication, pristine state
+    if [ -n "$ZSH_VERSION" ]; then
+        exec zsh -l
+    else
+        exec bash -l
+    fi
+}
+
+# Shows installed packages in order of newest to oldest
+packages-by-date() {
+  pacman -Qi |
+  grep '^\(Name\|Install Date\)\s*:' |
+  cut -d ':' -f 2- |
+  paste - - |
+  while read pkg_name install_date
+  do
+  install_date=$(date --date="$install_date" -Iseconds)   
+  echo "$install_date   $pkg_name"
+  done | sort
+}
+
+# Common functions
+zk() {
+    echo -n "title: "
+    read filename
+    nvim ~/1-projects/vaults/sub0x_vault/0-zettel/"$filename".md
+}
+
+# Daily note path under 5-journal/YYYY/; renders 6-templates/daily.md when missing.
+_znote() {
+    local vault=~/1-projects/vaults/sub0x_vault
+    local year=$(date +%Y)
+    local today=$(date +%Y-%m-%d)
+    local note="$vault/5-journal/$year/$today.md"
+    local tpl="$vault/6-templates/daily.md"
+
+    if [ ! -f "$note" ] && [ -f "$tpl" ]; then
+        local moment_re="<% moment(tp.file.title, 'YYYY-MM-DD').format(\"dddd, DD MMMM YYYY\") %>"
+        local uuid=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)
+        mkdir -p "$vault/5-journal/$year"
+        sed -e "s|<% tp.file.title %>|$today|g" \
+            -e "s|$moment_re|$(date +'%A, %d %B %Y')|" \
+            -e "s|<% tp.date.now(\"YYYY-MM-DD\", -1) %>|$(date -d yesterday +%F)|" \
+            -e "s|<% tp.date.now(\"YYYY-MM-DD\", +1) %>|$(date -d tomorrow +%F)|" \
+            -e "s|^id: *$|id: $uuid|" \
+            "$tpl" > "$note"
+        if [ ! -s "$note" ]; then
+            command rm -f "$note"
+            echo "❌ Template render failed: $tpl" >&2
+            return 1
+        fi
+    fi
+
+    printf '%s' "$note"
+}
+
+# Insert bullet $3 under the first line equal to $2; drop a bare placeholder below it.
+_zbullet() {
+    local note="$1" header="$2" bullet="$3"
+
+    if ! grep -qF "$header" "$note" 2>/dev/null; then
+        echo "❌ No '$header' callout in $note" >&2
+        return 1
+    fi
+
+    awk -v hdr="$header" -v bullet="$bullet" '
+        found { if ($0 == "- " || $0 == "- [ ] ") next; found = 0 }
+        { print }
+        $0 == hdr && !done { print bullet; done = 1; found = 1 }
+    ' "$note" > "$note.tmp" && command mv -- "$note.tmp" "$note" || return 1
+
+    echo "✅ Added to $(basename "$note")"
+}
+
+zkl() {
+    echo -n "Log: "
+    read -r log_entry
+    _zbullet "$(_znote)" '> [!NOTE] Log' "- $log_entry"
+}
+
+zkt() {
+    echo -n "Task: "
+    read -r task_item
+    _zbullet "$(_znote)" '> [!tldr] Task' "- [ ] $task_item"
+}
+
+create_daily_note() {
+    nvim "$(_znote)"
+}
+
+
+
+# Environment variables
+export EDITOR='nvim'
+export BROWSER=zen-browser
+export TERM=xterm-256color
+export MANPAGER="nvim +Man!"
+export VISUAL="$EDITOR"
+export PAGER='less'
+# FZF Configuration
+
+# Default search command
+export FZF_DEFAULT_COMMAND="fd --hidden --strip-cwd-prefix --exclude .git \
+  --exclude node_modules --exclude .cache"
+
+# FZF default options with Catppuccin Mocha theme
+export FZF_DEFAULT_OPTS="
+  --height 50% 
+  --layout=reverse 
+  --border rounded
+  --margin=1
+  --padding=1
+  --info=inline
+  --pointer='→'
+  --marker='♡'
+  --color=bg:-1,bg+:-1,spinner:#f5e0dc,hl:#8aadf4
+  --color=fg:#cdd6f4,header:#ed8796,info:#c6a0f6,pointer:#f5e0dc
+  --color=marker:#f5e0dc,fg+:#cdd6f4,prompt:#c6a0f6,hl+:#8aadf4"
+
+# Ctrl+T configuration
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_CTRL_T_OPTS="
+  --preview 'bat --style=numbers --color=always --line-range :500 {}' 
+  --preview-window 'right:60%:wrap'
+  --color=border:#aa96da
+  --border-label=' Ctrl+T ' 
+  --border-label-pos=2"
+
+# Alt+C configuration
+export FZF_ALT_C_COMMAND="fd --type=d --hidden --strip-cwd-prefix --exclude .git \
+  --exclude node_modules"
+export FZF_ALT_C_OPTS="
+  --preview 'eza --icons=always --tree --level=2 --color=always {}' 
+  --preview-window 'right:60%'
+  --color=border:#a6e3a1
+  --border-label=' Alt+C ' 
+  --border-label-pos=2"
+
+# FZF Alias with Enhanced Configuration
+fz() {
+  local bind='enter:execute([[ $(file --mime-type -b {}) == application/pdf ]]'
+  bind+=' && sioyek {} || nvim {})+abort'
+  fzf \
+    --preview "bat --color=always {}" \
+    --bind "$bind" \
+    --border rounded \
+    --margin 1 \
+    --padding 1 \
+    --color border:#89b4fa,spinner:#9080b3,pointer:#9080b3 \
+    --color bg:-1,bg+:-1,header:#cba6f7 \
+    --color fg:#e0def4,fg+:#e0def4,prompt:#cba6f7 \
+    --border-label " FZF " \
+    --border-label-pos 2 \
+    "$@"
+}
+
+# Tmux popup configuration
+export FZF_TMUX_OPTS="-p 90%,70% -w 90% -h 70%"
+
+# XDG Base Directory specification
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# Path — single consolidated block
+# Lazy cache ruby gem path (avoids subprocess on every shell init)
+_gem_cache="$HOME/.cache/gem_user_dir"
+if [[ ! -f "$_gem_cache" ]]; then
+  mkdir -p "$HOME/.cache"
+  ruby -e 'print Gem.user_dir' > "$_gem_cache" 2>/dev/null
+fi
+GEM_USER_DIR=$(<"$_gem_cache")
+
+export GOPATH="$HOME/go"
+# pi's FFF search: never index $HOME when pi launches from it
+export FFF_ENABLE_HOME_SCAN=0
+export DOTNET_ROOT="$HOME/.dotnet"
+export FLYCTL_INSTALL="$HOME/.fly"
+export PATH="\
+$HOME/.local/share/mise/shims:\
+$HOME/.local/bin:\
+$HOME/.bend/bin:\
+$HOME/.cargo/bin:\
+$HOME/.npm-global/bin:\
+$HOME/.atuin/bin:\
+$HOME/.luarocks/bin:\
+$HOME/.fly/bin:\
+$HOME/.dotnet:$HOME/.dotnet/tools:\
+$HOME/perl5/bin:\
+$HOME/go/bin:\
+${GOBIN:+$GOBIN:}\
+$HOME/git-worktree-runner/bin:\
+$HOME/dotfiles/scripts:\
+$GEM_USER_DIR/bin:\
+/var/lib/snapd/snap/bin:\
+/usr/local/bin:/usr/local/sbin:\
+/usr/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:\
+$PATH"
+
+# Cargo env (sets CARGO_HOME etc)
+. "$HOME/.cargo/env"
+
+# Perl configuration
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"
+export PERL_LOCAL_LIB_ROOT="$HOME/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"
+export PERL_MB_OPT="--install_base \"$HOME/perl5\""
+export PERL_MM_OPT="INSTALL_BASE=$HOME/perl5"
+
+# Aristotle API key for Lean proof automation
+export ARISTOTLE_API_KEY="$(cat ~/.secrets/lean.txt 2>/dev/null)"
+
+# Source additional configurations
+if [ -f "$HOME/dotfiles/.env" ]; then
+    while IFS= read -r _env_line || [ -n "$_env_line" ]; do
+        case $_env_line in
+            ''|'#'*) continue ;;
+            *=*) export "${_env_line%%=*}=${_env_line#*=}" ;;
+        esac
+    done < "$HOME/dotfiles/.env"
+    unset _env_line
+fi
+
+source ~/dotfiles/scripts/grep_open.sh
+
+# mise: shims injected directly into PATH above (no eval subprocess)
 [ -f ~/.secrets.sh ] && source ~/.secrets.sh
 
 # ─── Oh My Zsh ───
@@ -38,6 +555,8 @@ alias ll='eza -lah --icons --group-directories-first --color=always'
 alias la='eza -a --icons --group-directories-first --color=always'
 alias l='eza -F --icons --group-directories-first --color=always'
 alias l.='eza -a | grep -E "^\." --color=always'
+unalias gd 2>/dev/null
+gd() { git diff "$@" ':!*lock'; }
 
 # ─── Completion delegated to Oh My Zsh (native 24h dump invalidation, ZSH_COMPDUMP-aware) ───
 
@@ -49,6 +568,7 @@ setopt appendhistory
 setopt hist_ignore_all_dups
 setopt hist_ignore_space
 setopt share_history
+setopt autocd
 
 # ─── Async plugin loader (zsh-defer) ───
 if [[ -f $ZSH_CUSTOM/plugins/zsh-defer/zsh-defer.plugin.zsh ]]; then
@@ -71,7 +591,7 @@ bindkey -s '^Xgc' 'git commit -m ""\C-b'
 # ─── Deduplicate PATH ───
 typeset -U PATH path
 
-# ─── Additional PATH entries (zsh-only; shared PATH in .shell_common) ───
+# ─── Additional PATH entries ───
 export PATH="/home/m0xu/.synapse-system/bin:$PATH"
 
 # Bun
@@ -95,7 +615,8 @@ fi
 
 # ─── Background byte-code compilation (never blocks the prompt) ───
 (
-  local dump_file="${ZSH_COMPDUMP:-${ZDOTDIR:-$HOME}/.zcompdump-${SHORT_HOST:-$HOST}-${ZSH_VERSION}}"
+  local dump_file="${ZSH_COMPDUMP:-${ZDOTDIR:-$HOME}/.zcompdump-${SHORT_HOST:-$HOST}"
+  dump_file="${dump_file}-${ZSH_VERSION}}"
   if [[ -f "$dump_file" && "$dump_file" -nt "${dump_file}.zwc" ]]; then
     zcompile "$dump_file"
   fi
@@ -105,11 +626,13 @@ fi
 ) &!
 
 # ─── Aliases ───
-alias claude-mem='bun "/home/m0xu/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
+alias claude-mem='bun "/home/m0xu/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"' # @waiver TB-09: single-quoted path cannot be wrapped
 
 # ─── copyparty quick-share ───
 share() {
-  local dst=~/inbox url="http://$(ip -4 -br addr show scope global | head -1 | awk '{print $3}' | cut -d/ -f1):3923"
+  local dst=~/inbox ip
+  ip=$(ip -4 -br addr show scope global | head -1 | awk '{print $3}' | cut -d/ -f1)
+  local url="http://$ip:3923"
   for f in "$@"; do
     cp -r "$f" "$dst/" && echo "$url/$(basename "$f")"
   done
