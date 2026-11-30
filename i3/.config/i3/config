@@ -50,7 +50,6 @@ exec_always --no-startup-id xset r rate 200 40
 # WALLPAPERS
 #====================
 
-# Moved this to script- exec_always --no-startup-id feh --randomize --bg-scale ~/Pictures/Wallpapers/*
 exec --no-startup-id /usr/bin/gnome-keyring-daemon --start --components=pkcs11,secrets,ssh
 exec --no-startup-id dbus-update-activation-environment --systemd DISPLAY
 exec --no-startup-id flameshot
@@ -74,11 +73,10 @@ exec --no-startup-id dex --autostart --environment i3
 exec --no-startup-id nm-applet
 exec_always --no-startup-id picom -b --config ~/.config/picom/picom.conf
 exec_always --no-startup-id autotiling &
-#exec --no-startup-id xidlehook --timer 2500 '/home/m0xu/dotfiles/scripts/betterlock_single_display.sh' ''
 exec --no-startup-id xset s off -dpms
 exec --no-startup-id xidlehook \
   --timer 2500 \
-    'i3lock -n -d -f -e -c 000000 --radius 120 --ring-color=ffffff3e --inside-color=00000000 --line-color=ffffff00 --keyhl-color=ffffff80 --ringver-color=ffffff3e --insidever-color=ffffff1c' \
+    '/home/m0xu/dotfiles/scripts/lock.sh -d' \
     '' \
   --timer 1800 \
     'i3-msg exit' \
@@ -97,10 +95,13 @@ exec --no-startup-id gammastep
 #====================
 
 set $refresh_i3status killall -SIGUSR1 i3status
-bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +10% && $refresh_i3status
-bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -10% && $refresh_i3status
-bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle && $refresh_i3status
-bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle && $refresh_i3status
+set $sink pactl set-sink-volume @DEFAULT_SINK@
+set $sinkmute pactl set-sink-mute @DEFAULT_SINK@
+set $srcmute pactl set-source-mute @DEFAULT_SOURCE@
+bindsym XF86AudioRaiseVolume exec --no-startup-id $sink +10% && $refresh_i3status
+bindsym XF86AudioLowerVolume exec --no-startup-id $sink -10% && $refresh_i3status
+bindsym XF86AudioMute exec --no-startup-id $sinkmute toggle && $refresh_i3status
+bindsym XF86AudioMicMute exec --no-startup-id $srcmute toggle && $refresh_i3status
 bindsym XF86AudioPlay exec --no-startup-id playerctl play-pause
 bindsym XF86AudioNext exec --no-startup-id playerctl next
 bindsym XF86AudioPrev exec --no-startup-id playerctl previous
@@ -112,7 +113,7 @@ bindsym XF86AudioPrev exec --no-startup-id playerctl previous
 # Application launchers
 bindsym $mod+Return exec ghostty
 bindsym $mod+Shift+o exec obsidian
-bindsym $mod+Mod1+l exec --no-startup-id i3lock -n -f -e -c 000000 --radius 120 --ring-color=ffffff3e --inside-color=00000000 --line-color=ffffff00 --keyhl-color=ffffff80 --ringver-color=ffffff3e --insidever-color=ffffff1c
+bindsym $mod+Mod1+l exec --no-startup-id ~/dotfiles/scripts/lock.sh
 bindsym $mod+Shift+s exec --no-startup-id ~/dotfiles/scripts/custom_flameshot.sh 
 bindsym $mod+d exec --no-startup-id dmenu_run
 bindsym $mod+e exec /home/m0xu/.local/bin/strata
@@ -156,10 +157,10 @@ mode "resize" {
     bindsym k resize grow height 10 px or 10 ppt
     bindsym l resize shrink height 10 px or 10 ppt
     bindsym semicolon resize grow width 10 px or 10 ppt
-    bindsym Left resize grow width 10 px or 10 ppt
+    bindsym Left resize shrink width 10 px or 10 ppt
     bindsym Down resize grow height 10 px or 10 ppt
     bindsym Up resize shrink height 10 px or 10 ppt
-    bindsym Right resize shrink width 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
     bindsym Return mode "default"
     bindsym Escape mode "default"
     bindsym $mod+r mode "default"
@@ -240,7 +241,7 @@ bindsym $mod+Shift+x reload
 bindsym $mod+Shift+r restart
 
 # Exit i3
-bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -B 'Yes, exit i3' 'i3-msg exit'"
+bindsym $mod+Shift+e exec i3-nagbar -t warning -m 'Exit i3 session?' -B 'Yes' 'i3-msg exit'
 
 # Start XDG autostart .desktop files using dex
 exec --no-startup-id dunst

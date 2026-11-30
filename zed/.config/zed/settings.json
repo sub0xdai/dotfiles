@@ -31,6 +31,16 @@
     ],
     "model_parameters": []
   },
+  "agent_servers": {
+    "Antigravity": {
+      "default_config_options": {
+        "thought_level": "medium"
+      },
+      "type": "custom",
+      "command": "agy",
+      "args": ["acp"]
+    }
+  },
   "icon_theme": "Zed (Default)",
   "context_servers": {
     "mcp-server-context7": {
@@ -54,22 +64,29 @@
   "command_aliases": {
     "zlog": "zed::OpenLog",
     "diff": "editor::ToggleSelectedDiffHunks",
-    "crp": "editor::CopyRelativePath",
-    "cpp": "editor::CopyPath",
+    "crp": "workspace::CopyRelativePath",
+    "cpp": "workspace::CopyPath",
     "reveal": "editor::RevealInFileManager",
     "clank": "editor::CancelLanguageServerWork",
     "fmt": "editor::Format"
   },
   "profiles": {
     "Presenting": {
-      "buffer_font_size": 18.0,
-      "ui_font_size": 18.0
+      "settings": {
+        "buffer_font_size": 18.0,
+        "ui_font_size": 18.0
+      }
     },
     "Writing (Prose)": {
-      "buffer_font_size": 17.0,
-      "ui_font_size": 17.0,
-      "soft_wrap": "editor_width",
-      "centered_layout": { "left_padding": 0.2, "right_padding": 0.2 }
+      "settings": {
+        "buffer_font_size": 17.0,
+        "ui_font_size": 17.0,
+        "soft_wrap": "editor_width",
+        "centered_layout": {
+          "left_padding": 0.2,
+          "right_padding": 0.2
+        }
+      }
     }
   }
 }

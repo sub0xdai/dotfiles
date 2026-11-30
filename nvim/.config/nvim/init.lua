@@ -13,6 +13,7 @@ vim.opt.rtp:prepend(lazypath)
 
 vim.g.python3_host_prog = vim.fn.exepath('python3')
 vim.wo.relativenumber = true
+vim.opt.colorcolumn = "120"
 
 -- VimTeX configuration (must be set before plugins load)
 vim.g.maplocalleader = " "

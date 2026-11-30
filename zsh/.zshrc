@@ -1,4 +1,7 @@
+# z s h r c 
+
 # ─── Stabilize fpath BEFORE Oh My Zsh (prevents compdump invalidation loop) ───
+
 skip_global_compinit=1
 export ZSH_DISABLE_COMPFIX="true"
 
@@ -93,6 +96,7 @@ alias yayf="yay -Slq | fzf --multi --preview 'yay -Sii {1}' --preview-window=dow
 alias sio="sioyek"
 alias limusic='limusic-app'
 alias v="nvim"
+alias agy="agy --dangerously-skip-permissions"
 
 # Initialize a new project with your 'Ascended' AI configuration
 alias c-init='cp -rn ~/.claude_template/* . && echo "🚀 Minimalist AI context initialized."'
@@ -653,3 +657,7 @@ pi() {
 
 # Vite+ bin (https://viteplus.dev)
 . "/home/m0xu/.config/vite-plus/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/m0xu/.local/bin:$PATH"

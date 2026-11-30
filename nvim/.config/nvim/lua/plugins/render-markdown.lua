@@ -8,6 +8,9 @@ return {
             -- Specify file types to render
             file_types = { 'markdown', 'quarto' },
 
+            -- Completions 
+            completions = { lsp = { enabled = true }},
+
             -- Set render modes (normal and command mode)
             render_modes = { 'n', 'c' },
 
@@ -26,6 +29,23 @@ return {
 
             -- Set debounce time for rendering (in milliseconds)
             debounce = 100,
+
+            -- Mimics Obsidian inline highlights when content is surrounded by double equals
+            inline_highlight = {
+              enabled = true,
+              render_modes = false,
+              highlight = 'RenderMarkdownInlineHighlight',
+            },
+
+            -- Callouts 
+            callout = {
+                      note      = { raw = '[!NOTE]',      rendered = '󰋽 Note',      highlight = 'RenderMarkdownInfo',    category = 'github'   },
+                      tip       = { raw = '[!TIP]',       rendered = '󰌶 Tip',       highlight = 'RenderMarkdownSuccess', category = 'github'   },
+                      important = { raw = '[!IMPORTANT]', rendered = '󰅾 Important', highlight = 'RenderMarkdownHint',    category = 'github'   },
+                      warning   = { raw = '[!WARNING]',   rendered = '󰀪 Warning',   highlight = 'RenderMarkdownWarn',    category = 'github'   },
+                      caution   = { raw = '[!CAUTION]',   rendered = '󰳦 Caution',   highlight = 'RenderMarkdownError',   category = 'github'   },
+
+            },
 
             -- Bullet point configuration
             bullet = {

@@ -1,3 +1,4 @@
+
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
@@ -23,3 +24,7 @@ eval "$(atuin init bash)"
 
 # secrets — non-version-controlled
 [ -f ~/.secrets.sh ] && source ~/.secrets.sh
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/m0xu/.local/bin:$PATH"

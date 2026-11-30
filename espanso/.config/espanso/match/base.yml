@@ -20,6 +20,10 @@ matches:
   - trigger: ":gmail"
     replace: "danielpalazzolo4@gmail.com"
 
+  - trigger: ":outlook"
+    replace: "danielpalazzolo@outlook.com"
+
+
   - trigger: ":gh"
     replace: "github.com/sub0xdai"
 
@@ -41,6 +45,9 @@ matches:
 
   - trigger: ":entropy"
     replace: "Act as a systems architect. We are evaluating a change to [System Component]. I require a response optimized for 'low-entropy density"
+
+  - trigger: ":laymen"
+    replace: "You are will provide an easy-to-understand explanation for the concepts we discussed. Simplify complex concepts into layman's terms."
 
   # ── Agent Prompts: Security, Docs, Tests ──────────────────
 
