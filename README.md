@@ -2,7 +2,7 @@
 
 
 
->[!NOTE] lovely dotfiles
+> lovely dotfiles
 
 
 
