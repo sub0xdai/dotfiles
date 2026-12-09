@@ -35,6 +35,9 @@ matches:
   - trigger: ":refactor"
     replace: "Refactor this code without changing behavior. Extract methods, reduce nesting, improve naming, remove duplication. Keep the changes minimal and safe."
 
+  - trigger: ":typestate"
+    replace: "use ast-grep to find duplicates and move state machines to typestate pattern"
+
   # ── Agent Prompts: Understanding & Design ─────────────────
 
   - trigger: ":explain"
