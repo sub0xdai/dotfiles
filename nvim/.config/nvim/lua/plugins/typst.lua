@@ -18,7 +18,7 @@ return {
       { '<leader>tk', '<cmd>TypstPreviewStop<cr>',       desc = 'Typst: Stop preview' },
       { '<leader>tt', '<cmd>TypstPreviewToggle<cr>',      desc = 'Typst: Toggle preview' },
       { '<leader>tr', '<cmd>TypstPreviewStop<cr><cmd>TypstPreview<cr>', desc = 'Typst: Restart preview' },
-      { '<leader>ts', '<cmd>TypstPreviewSyncCursor<cr>',  desc = 'Typst: Sync cursor ↔ preview' },
+      { '<leader>tys', '<cmd>TypstPreviewSyncCursor<cr>', desc = 'Typst: Sync cursor ↔ preview' },
       -- PDF pipeline → Sioyek (watch mode auto-reloads on save)
       { '<leader>tw', function()
         local f = vim.fn.expand('%:p')
@@ -26,7 +26,7 @@ return {
         vim.fn.jobstart({ 'typst', 'watch', f, pdf }, { detach = true })
         vim.notify('typst watch started', vim.log.levels.INFO)
       end, desc = 'Typst: Start watch (auto-recompile on save)' },
-      { '<leader>tc', '<cmd>!typst compile % %:r.pdf<cr>',             desc = 'Typst: Compile once → PDF' },
+      { '<leader>tyc', '<cmd>!typst compile % %:r.pdf<cr>', desc = 'Typst: Compile once → PDF' },
       { '<leader>to', '<cmd>!sioyek %:r.pdf &>/dev/null &<cr>',        desc = 'Typst: Open PDF in Sioyek (new tab)' },
       -- Math mode insertion
       { '<leader>mm', function()
