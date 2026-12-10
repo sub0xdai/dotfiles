@@ -306,7 +306,6 @@ function M.opts()
             return generate_uuid()
         end,
         note_frontmatter_func = function(note)
-            -- skip auto-alias and extra metadata for resume vault
             local is_resume = vim.fn.getcwd():find("resume_vault") ~= nil
 
             if note.title and not is_resume then
@@ -354,7 +353,7 @@ function M.opts()
             },
         },
         picker = {
-            name = "mini.pick",
+            name = "snacks.pick",
             note_mappings = {
                 new = "<C-x>",
                 insert_link = "<C-l>",
