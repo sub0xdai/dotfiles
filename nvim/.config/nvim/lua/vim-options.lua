@@ -1,9 +1,7 @@
 vim = vim or {}
 
--- General Settings
 vim.g.mapleader = " "
-vim.g.maplocalleader = ' '
-vim.g.background = "light"
+vim.g.maplocalleader = " "
 
 vim.opt.swapfile = false
 vim.o.completeopt = "menuone,popup,fuzzy,noinsert"
@@ -11,7 +9,6 @@ vim.opt.clipboard = 'unnamedplus'   -- use system clipboard
 vim.opt.splitbelow = true           -- open new vertical split bottom
 vim.opt.splitright = true           -- open new horizontal splits right
 vim.opt.splitkeep = "cursor"
-vim.wo.number = true
 vim.opt.exrc = true -- load per-project .nvim.lua (odin.nvim overrides, etc.)
 
 
@@ -182,10 +179,6 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- Additional Commands
-vim.cmd [[ set noswapfile ]]
-vim.cmd [[ set termguicolors ]]
-
 
 vim.opt.backup = false
 vim.opt.writebackup = false
@@ -243,5 +236,3 @@ vim.keymap.set("i", "<A-t>", "- [ ] ", { desc = "Create Markdown task" })
 
 -- Toggle the task in Normal or Visual mode
 vim.keymap.set({ "n", "v" }, "<A-x>", toggle_markdown_task, { desc = "Toggle Markdown task" })
--- Filetype Plugins and Indentation
-vim.cmd("filetype plugin indent on")

@@ -12,14 +12,7 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 vim.g.python3_host_prog = vim.fn.exepath('python3')
-vim.wo.relativenumber = true
 vim.opt.colorcolumn = "120"
-
--- VimTeX configuration (must be set before plugins load)
-vim.g.maplocalleader = " "
-vim.g.vimtex_view_method = "sioyek"
-vim.g.vimtex_compiler_method = "tectonic"
-vim.g.vimtex_quickfix_mode = 0
 
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "markdown",
