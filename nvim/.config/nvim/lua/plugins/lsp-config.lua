@@ -63,12 +63,10 @@ return {
 					"-j=4",
 					"--inlay-hints",
 					"--header-insertion-decorators",
-					"--function-arg-placeholders",
 					"--completion-style=detailed",
 				},
 				filetypes = { "c", "cpp", "objc", "objcpp" },
-				root_markers = { "src" },
-	
+				root_markers = { "compile_commands.json", "compile_flags.txt", ".clangd", ".git" },
 				single_file_support = true,
 			})
 
@@ -223,6 +221,7 @@ return {
 			vim.lsp.config("markdown_oxide", {
 				cmd = { "markdown-oxide" },
 				filetypes = { "markdown" },
+				root_markers = { ".obsidian", ".git", ".moxide.toml" },
 				capabilities = {
 					workspace = {
 						didChangeWatchedFiles = { dynamicRegistration = true },
