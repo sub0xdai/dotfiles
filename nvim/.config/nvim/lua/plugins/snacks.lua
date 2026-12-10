@@ -23,7 +23,11 @@ return {
       { "<leader>fk", function() Snacks.picker.keymaps() end, desc = "Keymaps" },
       { "<leader>fr", function() Snacks.picker.lsp_references() end, desc = "References" },
       { "<leader>fd", function() Snacks.picker.lsp_symbols() end, desc = "Doc Symbols" },
-      { "<leader>fs", function() Snacks.picker.lsp_workspace_symbols() end, desc = "Workspace Symbols" },
+      {
+        "<leader>fs",
+        function() Snacks.picker.lsp_workspace_symbols() end,
+        desc = "Workspace Symbols",
+      },
     },
   },
 }

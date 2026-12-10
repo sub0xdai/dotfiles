@@ -4,22 +4,19 @@ return {
     ft = 'typst',
     build = function() require('typst-preview').update() end,
     opts = {
-      -- Dependencies: the `typst-preview` binary will be auto-downloaded by the build step.
-      -- Requires tinymist LSP to be running for sync.
       auto_start = false,
-
-      -- Color inversion: keep 'never' when using a dark template like
-      -- catppuccin — the document already has a dark background.
       invert_colors = 'never',
     },
     keys = {
-      -- HTML live preview (tinymist)
-      { '<leader>tp', '<cmd>TypstPreview<cr>',        desc = 'Typst: Start preview' },
-      { '<leader>tk', '<cmd>TypstPreviewStop<cr>',       desc = 'Typst: Stop preview' },
-      { '<leader>tt', '<cmd>TypstPreviewToggle<cr>',      desc = 'Typst: Toggle preview' },
-      { '<leader>tr', '<cmd>TypstPreviewStop<cr><cmd>TypstPreview<cr>', desc = 'Typst: Restart preview' },
+      { '<leader>tp', '<cmd>TypstPreview<cr>', desc = 'Typst: Start preview' },
+      { '<leader>tk', '<cmd>TypstPreviewStop<cr>', desc = 'Typst: Stop preview' },
+      { '<leader>tt', '<cmd>TypstPreviewToggle<cr>', desc = 'Typst: Toggle preview' },
+      {
+        '<leader>tr',
+        '<cmd>TypstPreviewStop<cr><cmd>TypstPreview<cr>',
+        desc = 'Typst: Restart preview',
+      },
       { '<leader>tys', '<cmd>TypstPreviewSyncCursor<cr>', desc = 'Typst: Sync cursor ↔ preview' },
-      -- PDF pipeline → Sioyek (watch mode auto-reloads on save)
       { '<leader>tw', function()
         local f = vim.fn.expand('%:p')
         local pdf = vim.fn.expand('%:p:r') .. '.pdf'
@@ -27,8 +24,11 @@ return {
         vim.notify('typst watch started', vim.log.levels.INFO)
       end, desc = 'Typst: Start watch (auto-recompile on save)' },
       { '<leader>tyc', '<cmd>!typst compile % %:r.pdf<cr>', desc = 'Typst: Compile once → PDF' },
-      { '<leader>to', '<cmd>!sioyek %:r.pdf &>/dev/null &<cr>',        desc = 'Typst: Open PDF in Sioyek (new tab)' },
-      -- Math mode insertion
+      {
+        '<leader>to',
+        '<cmd>!sioyek %:r.pdf &>/dev/null &<cr>',
+        desc = 'Typst: Open PDF in Sioyek (new tab)',
+      },
       { '<leader>mm', function()
         local row, col = unpack(vim.api.nvim_win_get_cursor(0))
         vim.api.nvim_buf_set_text(0, row - 1, col, row - 1, col, { '$$' })
@@ -42,8 +42,6 @@ return {
         vim.cmd('startinsert')
       end, desc = 'Insert display math $ $' },
     },
-    -- Skeleton: auto-inject #import/#show template on new .typ files
-    -- Runs at startup (ft=typst defers the *plugin*; init always runs immediately).
     init = function()
       vim.api.nvim_create_autocmd('BufNewFile', {
         pattern = '*.typ',

@@ -1,4 +1,4 @@
--- ponytail: shims for nvim-autopairs, nvim-dap, obsidian.nvim, lualine, nvim-colorizer, plenary, treesj
+-- ponytail: shims for autopairs, dap, obsidian, lualine, colorizer, plenary, treesj
 local M = {}
 
 function M.setup()
