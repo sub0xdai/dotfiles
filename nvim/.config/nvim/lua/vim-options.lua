@@ -187,11 +187,12 @@ vim.cmd [[ set noswapfile ]]
 vim.cmd [[ set termguicolors ]]
 
 
--- Backup and Undo
 vim.opt.backup = false
 vim.opt.writebackup = false
+local undodir = vim.fn.stdpath("state") .. "/undo"
+vim.fn.mkdir(undodir, "p")
 vim.opt.undofile = true
-vim.opt.undodir = vim.fn.stdpath('config') .. '/undo'
+vim.opt.undodir = undodir
 
 -- Interface Improvements
 vim.opt.number = true
