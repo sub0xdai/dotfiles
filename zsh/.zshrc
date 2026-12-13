@@ -1,22 +1,11 @@
 # z s h r c 
 
-# ─── Stabilize fpath BEFORE Oh My Zsh (prevents compdump invalidation loop) ───
-
 skip_global_compinit=1
-export ZSH_DISABLE_COMPFIX="true"
-
-# Set ZSH early — needed for fpath injection below
-export ZSH="$HOME/.oh-my-zsh"
-ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
-
-# ─── Runtime shims & completions — injected before framework init ───
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 fpath=(
+  $HOME/.zsh/completions
   $HOME/.local/share/mise/completions
   $fpath
-  $ZSH_CUSTOM/plugins/zsh-autosuggestions
-  $ZSH_CUSTOM/plugins/zsh-syntax-highlighting
-  $ZSH_CUSTOM/plugins/zsh-defer
 )
 
 # Kanso Zen colors for eza
@@ -535,36 +524,17 @@ source ~/dotfiles/scripts/grep_open.sh
 # mise: shims injected directly into PATH above (no eval subprocess)
 [ -f ~/.secrets.sh ] && source ~/.secrets.sh
 
-# ─── Oh My Zsh ───
-ZSH_THEME="robbyrussell"
+_zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-${ZSH_VERSION}"
+declare -A ZINIT
+ZINIT[ZCOMPDUMP_PATH]="$_zcompdump"
 
-zmodload zsh/zprof
+ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
+if [[ ! -d "$ZINIT_HOME" ]]; then
+  mkdir -p "$(dirname "$ZINIT_HOME")"
+  git clone --depth=1 https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+fi
+source "${ZINIT_HOME}/zinit.zsh"
 
-plugins=(
-    git
-    docker
-    zoxide
-    fzf
-    tmux
-    golang
-    rust
-    npm
-    python
-)
-source $ZSH/oh-my-zsh.sh
-
-# ─── Restore eza aliases (Oh My Zsh overrides ls with plain ls --color=tty) ───
-alias ls='eza --icons --group-directories-first --color=always'
-alias ll='eza -lah --icons --group-directories-first --color=always'
-alias la='eza -a --icons --group-directories-first --color=always'
-alias l='eza -F --icons --group-directories-first --color=always'
-alias l.='eza -a | grep -E "^\." --color=always'
-unalias gd 2>/dev/null
-gd() { git diff "$@" ':!*lock'; }
-
-# ─── Completion delegated to Oh My Zsh (native 24h dump invalidation, ZSH_COMPDUMP-aware) ───
-
-# ─── Zsh options ───
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
 SAVEHIST=10000
@@ -573,58 +543,87 @@ setopt hist_ignore_all_dups
 setopt hist_ignore_space
 setopt share_history
 setopt autocd
+setopt complete_in_word
+setopt always_to_end
 
-# ─── Async plugin loader (zsh-defer) ───
-if [[ -f $ZSH_CUSTOM/plugins/zsh-defer/zsh-defer.plugin.zsh ]]; then
-  source $ZSH_CUSTOM/plugins/zsh-defer/zsh-defer.plugin.zsh
-  zsh-defer source $ZSH_CUSTOM/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
-  DEFER_ACTIVE=1
+zinit ice blockf atpull'zinit creinstall -q .'
+zinit light zsh-users/zsh-completions
+
+autoload -Uz compinit
+mkdir -p "${_zcompdump:h}"
+if [[ -f "$_zcompdump" && -z $(find "$_zcompdump" -mtime +0 2>/dev/null) ]]; then
+  compinit -C -d "$_zcompdump"
 else
-  source $ZSH_CUSTOM/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
-  DEFER_ACTIVE=0
+  compinit -d "$_zcompdump"
 fi
+zinit cdreplay -q
 
-# ─── Fast tool initialization ───
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
+zstyle ':completion:*' matcher-list \
+  'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' menu no
+zstyle ':completion:*' special-dirs true
+zstyle ':completion:*:cd:*' tag-order local-directories directory-stack path-directories
+zstyle ':completion:*:*:*:*:processes' command "ps -u $USER -o pid,user,comm -w -w"
+zstyle ':completion:*:descriptions' format '[%d]'
+
+bindkey -e
+bindkey '^[[H' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+bindkey '^[[Z' reverse-menu-complete
+
+eval "$(fzf --zsh)"
+zinit light Aloxaf/fzf-tab
+
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --color=always $realpath'
+_ftb_preview='[[ -d $realpath ]] && eza -1 --icons --color=always $realpath'
+_ftb_preview+=' || bat --color=always --line-range :100 $realpath 2>/dev/null'
+zstyle ':fzf-tab:complete:*:*' fzf-preview "$_ftb_preview"
+unset _ftb_preview
+zstyle ':fzf-tab:*' switch-group ',' '.'
+[[ -n "$TMUX" ]] && zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+
+zinit ice wait lucid
+zinit snippet OMZL::git.zsh
+zinit ice wait lucid atload"unalias gd 2>/dev/null; alias gs='git status --short'"
+zinit snippet OMZP::git
+
+zinit ice wait lucid atload'_zsh_autosuggest_start'
+zinit light zsh-users/zsh-autosuggestions
+
+zinit ice wait lucid
+zinit light zdharma-continuum/fast-syntax-highlighting
+
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
 eval "$(atuin init zsh --disable-up-arrow)"
 
-# ─── Keybindings ───
 bindkey -s '^Xgc' 'git commit -m ""\C-b'
 
-# ─── Deduplicate PATH ───
 typeset -U PATH path
 
-# ─── Additional PATH entries ───
 export PATH="/home/m0xu/.synapse-system/bin:$PATH"
 
-# Bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 [ -s "/home/m0xu/.bun/_bun" ] && source "/home/m0xu/.bun/_bun"
 
-
-# Pixi, Turso, Fly
 export PATH="/home/m0xu/.pixi/bin:$PATH"
 export PATH="$PATH:/home/m0xu/.turso"
 export FLYCTL_INSTALL="/home/m0xu/.fly"
 export PATH="$FLYCTL_INSTALL/bin:$PATH"
 
-# ─── Syntax highlighting (MUST be last sourced plugin) ───
-if (( DEFER_ACTIVE )); then
-  zsh-defer source $ZSH_CUSTOM/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
-else
-  source $ZSH_CUSTOM/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
-fi
-
-# ─── Background byte-code compilation (never blocks the prompt) ───
 (
-  local dump_file="${ZSH_COMPDUMP:-${ZDOTDIR:-$HOME}/.zcompdump-${SHORT_HOST:-$HOST}"
-  dump_file="${dump_file}-${ZSH_VERSION}}"
-  if [[ -f "$dump_file" && "$dump_file" -nt "${dump_file}.zwc" ]]; then
-    zcompile "$dump_file"
+  if [[ -f "$_zcompdump" ]] &&
+     [[ ! -f "${_zcompdump}.zwc" || "$_zcompdump" -nt "${_zcompdump}.zwc" ]]; then
+    zcompile "$_zcompdump"
   fi
-  if [[ ~/.zshrc -nt ~/.zshrc.zwc ]]; then
+  if [[ ! -f ~/.zshrc.zwc || ~/.zshrc -nt ~/.zshrc.zwc ]]; then
     zcompile ~/.zshrc
   fi
 ) &!
