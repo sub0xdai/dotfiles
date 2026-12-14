@@ -125,7 +125,12 @@ cpi() {
 }
 
 
+# field [n] [sep] - column n of stdin, split on sep (default: space runs); n=0 prints the lineurns n value  
 
+field () 
+{
+  awk -F "${2:- }" "{ print \$${1:-1} }"
+}
 
 #  Open tar or zip
 peel() {
