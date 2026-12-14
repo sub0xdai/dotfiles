@@ -76,15 +76,6 @@ local function slugify(text)
     return slug
 end
 
-local function open_with_system(path)
-    if vim.ui.open then
-        vim.ui.open(path)
-        return
-    end
-
-    vim.fn.jobstart({ "xdg-open", path }, { detach = true })
-end
-
 local function find_daily_template(workspaces)
     for _, workspace in ipairs(workspaces) do
         if type(workspace.path) == "string" then
@@ -267,16 +258,19 @@ function M.opts()
     local workspaces = M.workspaces()
 
     return {
+        legacy_commands = false,
         workspaces = workspaces,
         notes_subdir = "0-zettel",
         new_notes_location = "notes_subdir",
-        preferred_link_style = "wiki",
-        wiki_link_func = require("obsidian.util").wiki_link_alias_prefix,
-        sort_by = "modified",
-        sort_reversed = true,
+        link = {
+            style = "wiki",
+        },
+        search = {
+            sort_by = "modified",
+            sort_reversed = true,
+        },
         open_notes_in = "current",
         completion = {
-            blink = true,
             min_chars = 2,
         },
         daily_notes = {
@@ -305,55 +299,37 @@ function M.opts()
         note_id_func = function(title)
             return generate_uuid()
         end,
-        note_frontmatter_func = function(note)
-            local is_resume = vim.fn.getcwd():find("resume_vault") ~= nil
+        frontmatter = {
+            func = function(note)
+                local is_resume = vim.fn.getcwd():find("resume_vault") ~= nil
 
-            if note.title and not is_resume then
-                note:add_alias(note.title)
-            end
-
-            if is_resume then
-                return { title = note.title }
-            end
-
-            local out = {
-                id = note.id,
-                title = note.title,
-                desc = "",
-                aliases = note.aliases,
-                tags = note.tags,
-            }
-
-            if note.metadata ~= nil and not vim.tbl_isempty(note.metadata) then
-                for key, value in pairs(note.metadata) do
-                    out[key] = value
+                if note.title and not is_resume then
+                    note:add_alias(note.title)
                 end
-            end
 
-            return out
-        end,
-        mappings = {
-            ["gf"] = {
-                action = function()
-                    return require("obsidian").util.gf_passthrough()
-                end,
-                opts = { noremap = false, expr = true, buffer = true },
-            },
-            ["<CR>"] = {
-                action = function()
-                    return require("obsidian").util.smart_action()
-                end,
-                opts = { buffer = true, expr = true },
-            },
-            ["<leader>oc"] = {
-                action = function()
-                    return require("obsidian").util.toggle_checkbox()
-                end,
-                opts = { buffer = true, desc = "Toggle checkbox" },
-            },
+                if is_resume then
+                    return { title = note.title }
+                end
+
+                local out = {
+                    id = note.id,
+                    title = note.title,
+                    desc = "",
+                    aliases = note.aliases,
+                    tags = note.tags,
+                }
+
+                if note.metadata ~= nil and not vim.tbl_isempty(note.metadata) then
+                    for key, value in pairs(note.metadata) do
+                        out[key] = value
+                    end
+                end
+
+                return out
+            end,
         },
         picker = {
-            name = "snacks.pick",
+            name = "snacks.picker",
             note_mappings = {
                 new = "<C-x>",
                 insert_link = "<C-l>",
@@ -364,13 +340,11 @@ function M.opts()
             },
         },
         attachments = {
-            img_folder = "3-resource/assets",
+            folder = "3-resource/assets",
             img_name_func = function()
                 return string.format("%s-", os.date("%Y%m%d-%H%M%S"))
             end,
         },
-        follow_url_func = open_with_system,
-        follow_img_func = open_with_system,
         ui = {
             enable = false,
             update_debounce = 200,
