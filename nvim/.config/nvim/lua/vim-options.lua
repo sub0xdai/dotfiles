@@ -27,9 +27,13 @@ vim.keymap.set("n", "<leader>lx", function()
   vim.notify("Diagnostic virtual text: " .. (not current and "ON" or "OFF"))
 end, { desc = "Toggle diagnostic virtual text" })
 
-vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { silent = true })
+vim.keymap.set('n', '<Esc>', function()
+  vim.cmd.nohlsearch()
+  local ns = vim.api.nvim_create_namespace('nvim.multicursor')
+  vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+end, { silent = true, desc = 'Clear search highlight and multicursors' })
 
-vim.keymap.set('i', '<C-l>', function()
+vim.keymap.set('i', '<C-;>', function()
   local col = vim.api.nvim_win_get_cursor(0)[2]
   local line = vim.api.nvim_get_current_line()
   if line:sub(col + 1, col + 2) == "]]" then

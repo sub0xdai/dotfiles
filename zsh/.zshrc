@@ -125,7 +125,7 @@ cpi() {
 }
 
 
-# field [n] [sep] - column n of stdin, split on sep (default: space runs); n=0 prints the lineurns n value  
+# field [n] [sep] - column n of stdin, split on sep (default: space runs); n=0 prints the line
 
 field () 
 {
@@ -423,13 +423,13 @@ export FZF_DEFAULT_OPTS="
   --color=fg:#cdd6f4,header:#ed8796,info:#c6a0f6,pointer:#f5e0dc
   --color=marker:#f5e0dc,fg+:#cdd6f4,prompt:#c6a0f6,hl+:#8aadf4"
 
-# Ctrl+T configuration
+# Ctrl+F configuration (rebound from Ctrl+T for Atuin AI resume)
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_CTRL_T_OPTS="
   --preview 'bat --style=numbers --color=always --line-range :500 {}' 
   --preview-window 'right:60%:wrap'
   --color=border:#aa96da
-  --border-label=' Ctrl+T ' 
+  --border-label=' Ctrl+F ' 
   --border-label-pos=2"
 
 # Alt+C configuration
@@ -606,7 +606,8 @@ zinit light zdharma-continuum/fast-syntax-highlighting
 
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
-eval "$(atuin init zsh --disable-up-arrow)"
+eval "$(atuin init zsh)"
+bindkey -M emacs '^F' fzf-file-widget
 
 bindkey -s '^Xgc' 'git commit -m ""\C-b'
 
