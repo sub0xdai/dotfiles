@@ -23,6 +23,12 @@ matches:
   - trigger: ":outlook"
     replace: "danielpalazzolo@outlook.com"
 
+  - trigger: ":trusted"
+    replace: "6rsxylop@anonaddy.me"
+
+  - trigger: ":burner"
+    replace: "47huk4hc@anonaddy.me"
+
 
   - trigger: ":gh"
     replace: "github.com/sub0xdai"

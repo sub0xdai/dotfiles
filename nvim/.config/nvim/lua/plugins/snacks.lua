@@ -9,8 +9,73 @@ return {
       picker = {
         enabled = true,
         ui_select = true,
+        prompt = " › ",
+        formatters = {
+          file = {
+            filename_first = true,
+            git_status_hl = false,
+          },
+        },
+        layout = {
+          layout = {
+            box = "horizontal",
+            backdrop = false,
+            width = 0.85,
+            min_width = 100,
+            height = 0.8,
+            {
+              box = "vertical",
+              border = "single",
+              title = "{title} {live} {flags}",
+              title_pos = "left",
+              { win = "input", height = 1, border = "bottom" },
+              { win = "list", border = "none" },
+            },
+            {
+              win = "preview",
+              title = "{preview}",
+              title_pos = "left",
+              border = "single",
+              width = 0.5,
+            },
+          },
+        },
       },
     },
+    config = function(_, opts)
+      require("snacks").setup(opts)
+
+      local function apply_highlights()
+        local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+        local comment = vim.api.nvim_get_hl(0, { name = "Comment", link = false })
+        local fg = normal.fg
+        local muted = comment.fg
+        vim.api.nvim_set_hl(0, "SnacksPicker", { fg = fg, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerBorder", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerTitle", { fg = fg, bg = "NONE", bold = true })
+        vim.api.nvim_set_hl(0, "SnacksPickerFooter", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerInputTitle", { fg = fg, bg = "NONE", bold = true })
+        vim.api.nvim_set_hl(0, "SnacksPickerPreviewTitle", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerPrompt", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerMatch", { fg = fg, bg = "NONE", bold = true })
+        vim.api.nvim_set_hl(0, "SnacksPickerDir", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerDirectory", { fg = fg, bg = "NONE", bold = true })
+        vim.api.nvim_set_hl(0, "SnacksPickerFile", { fg = fg, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerTotals", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerSpecial", { fg = fg, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerToggle", { fg = muted, bg = "NONE" })
+        vim.api.nvim_set_hl(0, "SnacksPickerListCursorLine", { link = "CursorLine" })
+        vim.api.nvim_set_hl(0, "SnacksPickerPreviewCursorLine", { link = "CursorLine" })
+      end
+
+      apply_highlights()
+
+      local group = vim.api.nvim_create_augroup("snacks_picker_monochrome", { clear = true })
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        group = group,
+        callback = apply_highlights,
+      })
+    end,
     keys = {
       { "<leader><leader>", function() Snacks.picker.smart() end, desc = "Smart Find" },
       { "<leader>ff", function() Snacks.picker.files() end, desc = "Find Files" },

@@ -245,3 +245,4 @@ bindsym $mod+Shift+e exec i3-nagbar -t warning -m 'Exit i3 session?' -B 'Yes' 'i
 
 # Start XDG autostart .desktop files using dex
 exec --no-startup-id dunst
+assign [class="steam_app_4700"] 5

@@ -257,7 +257,14 @@ alias tsave='tmux run-shell ~/.tmux/plugins/tmux-resurrect/scripts/save.sh'
 alias trestore='tmux run-shell ~/.tmux/plugins/tmux-resurrect/scripts/restore.sh'
 alias tsd='tsave && tmux detach'
 alias tds='tmux detach'
-alias tm="tmux"
+tm() {
+    if [ "$#" -gt 0 ]; then
+        tmux "$@"
+    else
+        tmux attach || tmux new-session
+    fi
+}
+alias tmn='tmux new-session'
 
 # todo.txt via tuxedo (https://github.com/webstonehq/tuxedo)
 # `t` is the sesh picker below, so the TUI is `td`.
@@ -606,7 +613,7 @@ zinit light zdharma-continuum/fast-syntax-highlighting
 
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
-eval "$(atuin init zsh)"
+eval "$(atuin init zsh --disable-up-arrow)"
 bindkey -M emacs '^F' fzf-file-widget
 
 bindkey -s '^Xgc' 'git commit -m ""\C-b'

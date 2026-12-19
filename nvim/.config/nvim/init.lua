@@ -12,7 +12,6 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 vim.g.python3_host_prog = vim.fn.exepath('python3')
-vim.opt.colorcolumn = "120"
 
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "markdown",

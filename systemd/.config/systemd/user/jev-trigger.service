@@ -1,6 +1,6 @@
 [Unit]
 Description=Jev log classifier that opens a durable Pi session on a detected error
-Documentation=file:%h/dotfiles/scripts/jev_trigger.go
+Documentation=file:%h/dotfiles/scripts/jev-trigger/jev_trigger.go
 After=network-online.target
 Wants=network-online.target
 
@@ -8,6 +8,8 @@ Wants=network-online.target
 Type=simple
 Environment=HOME=%h
 Environment=PATH=%h/.pi/agent/bin:/usr/local/bin:/usr/bin:/bin
+Environment=ATUIN_DAEMON__ENABLED=false
+Environment=ATUIN_DAEMON__AUTOSTART=false
 ExecStart=%h/.local/bin/jev-trigger \
   -source journal \
   -priority err \
