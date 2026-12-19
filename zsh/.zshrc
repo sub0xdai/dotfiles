@@ -416,54 +416,49 @@ export PAGER='less'
 export FZF_DEFAULT_COMMAND="fd --hidden --strip-cwd-prefix --exclude .git \
   --exclude node_modules --exclude .cache"
 
-# FZF default options with Catppuccin Mocha theme
 export FZF_DEFAULT_OPTS="
-  --height 50% 
-  --layout=reverse 
-  --border rounded
-  --margin=1
-  --padding=1
-  --info=inline
-  --pointer='→'
-  --marker='♡'
-  --color=bg:-1,bg+:-1,spinner:#f5e0dc,hl:#8aadf4
-  --color=fg:#cdd6f4,header:#ed8796,info:#c6a0f6,pointer:#f5e0dc
-  --color=marker:#f5e0dc,fg+:#cdd6f4,prompt:#c6a0f6,hl+:#8aadf4"
+  --highlight-line
+  --info=inline-right
+  --ansi
+  --layout=reverse
+  --border=none
+  --color=bg+:#272727
+  --color=bg:#101010
+  --color=border:#ffffff
+  --color=fg:#b0b0b0
+  --color=fg+:#ffffff
+  --color=gutter:#101010
+  --color=header:#ffffff
+  --color=hl+:#d9ba73
+  --color=hl:#d9ba73
+  --color=info:#50585d
+  --color=marker:#ff7676
+  --color=pointer:#ffffff
+  --color=prompt:#ffffff
+  --color=query:#b0b0b0:regular
+  --color=scrollbar:#b0b0b0
+  --color=separator:#ffffff
+  --color=spinner:#50585d
+"
 
 # Ctrl+F configuration (rebound from Ctrl+T for Atuin AI resume)
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_CTRL_T_OPTS="
-  --preview 'bat --style=numbers --color=always --line-range :500 {}' 
-  --preview-window 'right:60%:wrap'
-  --color=border:#aa96da
-  --border-label=' Ctrl+F ' 
-  --border-label-pos=2"
+  --preview 'bat --style=numbers --color=always --line-range :500 {}'
+  --preview-window 'right:60%:wrap'"
 
-# Alt+C configuration
 export FZF_ALT_C_COMMAND="fd --type=d --hidden --strip-cwd-prefix --exclude .git \
   --exclude node_modules"
 export FZF_ALT_C_OPTS="
-  --preview 'eza --icons=always --tree --level=2 --color=always {}' 
-  --preview-window 'right:60%'
-  --color=border:#a6e3a1
-  --border-label=' Alt+C ' 
-  --border-label-pos=2"
+  --preview 'eza --icons=always --tree --level=2 --color=always {}'
+  --preview-window 'right:60%'"
 
-# FZF Alias with Enhanced Configuration
 fz() {
   local bind='enter:execute([[ $(file --mime-type -b {}) == application/pdf ]]'
   bind+=' && sioyek {} || nvim {})+abort'
   fzf \
     --preview "bat --color=always {}" \
     --bind "$bind" \
-    --border rounded \
-    --margin 1 \
-    --padding 1 \
-    --color border:#89b4fa,spinner:#9080b3,pointer:#9080b3 \
-    --color bg:-1,bg+:-1,header:#cba6f7 \
-    --color fg:#e0def4,fg+:#e0def4,prompt:#cba6f7 \
-    --border-label " FZF " \
-    --border-label-pos 2 \
     "$@"
 }
 
@@ -612,6 +607,7 @@ zinit ice wait lucid
 zinit light zdharma-continuum/fast-syntax-highlighting
 
 eval "$(starship init zsh)"
+unalias zi 2>/dev/null
 eval "$(zoxide init zsh)"
 eval "$(atuin init zsh --disable-up-arrow)"
 bindkey -M emacs '^F' fzf-file-widget

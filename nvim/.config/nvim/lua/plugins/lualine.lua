@@ -1,50 +1,55 @@
 return {
   "nvim-lualine/lualine.nvim",
   config = function()
-    local custom_theme = {
+    local koda_theme = {
       normal = {
-        a = { fg = '#000000', bg = '#7a7284' },  -- Signature teal
-        b = { fg = '#c1c1c1', bg = 'NONE' },     -- Light gray
-        c = { fg = '#c1c1c1', bg = 'NONE' }      -- Light gray
+        a = { fg = "#101010", bg = "#9c8856", gui = "bold" },
+        b = { fg = "#b0b0b0", bg = "NONE" },
+        c = { fg = "#777777", bg = "NONE" },
       },
       insert = {
-        a = { fg = '#000000', bg = '#a4adb3' },  -- Muted brown
-        b = { fg = '#c1c1c1', bg = 'NONE' },
-        c = { fg = '#c1c1c1', bg = 'NONE' }
+        a = { fg = "#101010", bg = "#ffffff", gui = "bold" },
+        b = { fg = "#b0b0b0", bg = "NONE" },
+        c = { fg = "#777777", bg = "NONE" },
       },
       visual = {
-        a = { fg = '#000000', bg = '#8c7f70' },  -- Darker brown
-        b = { fg = '#c1c1c1', bg = 'NONE' },
-        c = { fg = '#c1c1c1', bg = 'NONE' }
+        a = { fg = "#101010", bg = "#b0b0b0", gui = "bold" },
+        b = { fg = "#b0b0b0", bg = "NONE" },
+        c = { fg = "#777777", bg = "NONE" },
       },
       replace = {
-        a = { fg = '#000000', bg = '#888888' },  -- Mid gray
-        b = { fg = '#c1c1c1', bg = 'NONE' },
-        c = { fg = '#c1c1c1', bg = 'NONE' }
+        a = { fg = "#101010", bg = "#ff7676", gui = "bold" },
+        b = { fg = "#b0b0b0", bg = "NONE" },
+        c = { fg = "#777777", bg = "NONE" },
       },
       command = {
-        a = { fg = '#000000', bg = '#999999' },  -- Light gray        
-        b = { fg = '#c1c1c1', bg = 'NONE' },
-        c = { fg = '#c1c1c1', bg = 'NONE' }
-      }
+        a = { fg = "#ffffff", bg = "#474747", gui = "bold" },
+        b = { fg = "#b0b0b0", bg = "NONE" },
+        c = { fg = "#777777", bg = "NONE" },
+      },
+      inactive = {
+        a = { fg = "#50585d", bg = "NONE" },
+        b = { fg = "#50585d", bg = "NONE" },
+        c = { fg = "#50585d", bg = "NONE" },
+      },
     }
 
-    require('lualine').setup({
+    require("lualine").setup({
       options = {
         icons_enabled = true,
-        theme = custom_theme,
-        component_separators = { left = '', right = ''},
-        section_separators = { left = '', right = ''},
-        globalstatus = true
+        theme = koda_theme,
+        component_separators = { left = "", right = "" },
+        section_separators = { left = "", right = "" },
+        globalstatus = true,
       },
       extensions = {
-        'fugitive',
-        'quickfix',
-        'man',
-        'mason',
-      }
+        "fugitive",
+        "quickfix",
+        "man",
+        "mason",
+      },
     })
-  end
+  end,
 }
 
 
