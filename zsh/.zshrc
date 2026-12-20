@@ -348,62 +348,148 @@ zk() {
     nvim ~/1-projects/vaults/sub0x_vault/0-zettel/"$filename".md
 }
 
-# Daily note path under 5-journal/YYYY/; renders 6-templates/daily.md when missing.
 _znote() {
-    local vault=~/1-projects/vaults/sub0x_vault
-    local year=$(date +%Y)
-    local today=$(date +%Y-%m-%d)
-    local note="$vault/5-journal/$year/$today.md"
-    local tpl="$vault/6-templates/daily.md"
+	local vault="${ZK_VAULT:-$HOME/1-projects/vaults/sub0x_vault}"
+	local year today note tpl
+	year=$(date +%Y)
+	today=$(date +%Y-%m-%d)
+	note="$vault/5-journal/$year/$today.md"
+	tpl="$vault/6-templates/daily.md"
 
-    if [ ! -f "$note" ] && [ -f "$tpl" ]; then
-        local moment_re="<% moment(tp.file.title, 'YYYY-MM-DD').format(\"dddd, DD MMMM YYYY\") %>"
-        local uuid=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)
-        mkdir -p "$vault/5-journal/$year"
-        sed -e "s|<% tp.file.title %>|$today|g" \
-            -e "s|$moment_re|$(date +'%A, %d %B %Y')|" \
-            -e "s|<% tp.date.now(\"YYYY-MM-DD\", -1) %>|$(date -d yesterday +%F)|" \
-            -e "s|<% tp.date.now(\"YYYY-MM-DD\", +1) %>|$(date -d tomorrow +%F)|" \
-            -e "s|^id: *$|id: $uuid|" \
-            "$tpl" > "$note"
-        if [ ! -s "$note" ]; then
-            command rm -f "$note"
-            echo "❌ Template render failed: $tpl" >&2
-            return 1
-        fi
-    fi
+	if [[ ! -f "$note" ]] && [[ -f "$tpl" ]]; then
+		local moment_re="<% moment(tp.file.title, 'YYYY-MM-DD').format(\"dddd, DD MMMM YYYY\") %>"
+		local uuid
+		uuid=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)
+		mkdir -p "$vault/5-journal/$year" || return 1
+		sed -e "s|<% tp.file.title %>|$today|g" \
+			-e "s|$moment_re|$(date +'%A, %d %B %Y')|" \
+			-e "s|<% tp.date.now(\"YYYY-MM-DD\", -1) %>|$(date -d yesterday +%F)|" \
+			-e "s|<% tp.date.now(\"YYYY-MM-DD\", +1) %>|$(date -d tomorrow +%F)|" \
+			-e "s|^id: *$|id: $uuid|" \
+			"$tpl" > "$note"
+		if [[ ! -s "$note" ]]; then
+			command rm -f "$note"
+			echo "❌ Template render failed: $tpl" >&2
+			return 1
+		fi
+	fi
 
-    printf '%s' "$note"
+	printf '%s' "$note"
 }
 
-# Insert bullet $3 under the first line equal to $2; drop a bare placeholder below it.
 _zbullet() {
-    local note="$1" header="$2" bullet="$3"
+	local note="$1" header="$2"
+	shift 2
 
-    if ! grep -qF "$header" "$note" 2>/dev/null; then
-        echo "❌ No '$header' callout in $note" >&2
-        return 1
-    fi
+	if ! grep -qF "$header" "$note" 2>/dev/null; then
+		echo "❌ No '$header' callout in $note" >&2
+		return 1
+	fi
 
-    awk -v hdr="$header" -v bullet="$bullet" '
-        found { if ($0 == "- " || $0 == "- [ ] ") next; found = 0 }
-        { print }
-        $0 == hdr && !done { print bullet; done = 1; found = 1 }
-    ' "$note" > "$note.tmp" && command mv -- "$note.tmp" "$note" || return 1
+	local block
+	block=$(printf '%s\n' "$@")
+	ZBULLET_BLOCK="$block" awk -v hdr="$header" '
+		found { if ($0 == "- " || $0 == "- [ ] ") next; found = 0 }
+		{ print }
+		$0 == hdr && !done {
+			printf "%s\n", ENVIRON["ZBULLET_BLOCK"]
+			done = 1
+			found = 1
+		}
+	' "$note" > "$note.tmp" && command mv -- "$note.tmp" "$note" || return 1
 
-    echo "✅ Added to $(basename "$note")"
+	echo "✅ Added $# item(s) to $(basename "$note")"
+}
+
+_zgocal_sync() {
+	local kind="$1" note="$2"
+	shift 2
+
+	local gocal_bin="${GOCAL_BIN:-$(command -v gocal 2>/dev/null)}"
+	if [[ -z "$gocal_bin" ]] && [[ -x "$HOME/1-projects/gocal-tui/bin/gocal" ]]; then
+		gocal_bin="$HOME/1-projects/gocal-tui/bin/gocal"
+	fi
+	if [[ -z "$gocal_bin" ]]; then
+		echo "⚠️  gocal not found; skipped task sync" >&2
+		return 0
+	fi
+
+	local today
+	today=$(date +%Y-%m-%d)
+	local -a extra_flags=()
+	if [[ "$kind" == 'zkl' ]]; then
+		extra_flags=(--done)
+	fi
+
+	local synced=0 failed=0 item
+	for item in "$@"; do
+		if "$gocal_bin" quick \
+			--calendar zettelkasten \
+			--local \
+			--session \
+			"${extra_flags[@]}" \
+			--tag zk \
+			--tag "$kind" \
+			--tag session \
+			--note "Source: Obsidian [[$today]] ($kind) - $note" \
+			"$item" >/dev/null; then
+			((synced++))
+		else
+			((failed++))
+		fi
+	done
+
+	if ((failed > 0)); then
+		echo "⚠️  Synced $synced/$# item(s) to gocal ($failed failed)" >&2
+		return 1
+	fi
+	echo "📅 Synced $synced item(s) to gocal (zettelkasten)"
+}
+
+_zingest() {
+	local kind="$1" prompt="$2" header="$3" prefix="$4"
+	shift 4
+
+	local raw
+	if (($# > 0)); then
+		raw="$*"
+	else
+		printf '%s: ' "$prompt"
+		IFS= read -r raw || return 1
+	fi
+
+	local nl=$'\n'
+	local normalized="${raw//;/$nl}"
+	normalized="${normalized//,/$nl}"
+	local -a entries=()
+	local -a bullets=()
+	local part
+	while IFS= read -r part; do
+		part="${part#"${part%%[![:space:]]*}"}"
+		part="${part%"${part##*[![:space:]]}"}"
+		if [[ -n "$part" ]]; then
+			entries+=("$part")
+			bullets+=("$prefix$part")
+		fi
+	done <<< "$normalized"
+
+	if ((${#entries[@]} == 0)); then
+		echo "⚠️  Nothing to add" >&2
+		return 1
+	fi
+
+	local note
+	note=$(_znote) || return 1
+	_zbullet "$note" "$header" "${bullets[@]}" || return 1
+	_zgocal_sync "$kind" "$note" "${entries[@]}"
 }
 
 zkl() {
-    echo -n "Log: "
-    read -r log_entry
-    _zbullet "$(_znote)" '> [!NOTE] Log' "- $log_entry"
+	_zingest 'zkl' 'Log' '> [!NOTE] Log' '- ' "$@"
 }
 
 zkt() {
-    echo -n "Task: "
-    read -r task_item
-    _zbullet "$(_znote)" '> [!tldr] Task' "- [ ] $task_item"
+	_zingest 'zkt' 'Task' '> [!tldr] Task' '- [ ] ' "$@"
 }
 
 create_daily_note() {
