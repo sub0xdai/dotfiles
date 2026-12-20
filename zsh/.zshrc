@@ -460,7 +460,6 @@ _zingest() {
 
 	local nl=$'\n'
 	local normalized="${raw//;/$nl}"
-	normalized="${normalized//,/$nl}"
 	local -a entries=()
 	local -a bullets=()
 	local part
