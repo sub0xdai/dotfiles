@@ -1,5 +1,8 @@
 #  Ghostty configuration
-font-family = JetBrainsMono Nerd Font
+font-family = JetBrainsMono NF Light
+font-family-bold = JetBrainsMono NF SemiBold
+font-family-italic = JetBrainsMono NF Light
+font-family-bold-italic = JetBrainsMono NF SemiBold
 font-size = 14
 
 # Terminal settings
@@ -7,7 +10,7 @@ font-size = 14
 # term = xterm-256color
 
 # Window settings
-background-opacity = 0.9
+background-opacity = 0.8
 window-decoration = false
 window-padding-x = 4
 window-padding-y = 4

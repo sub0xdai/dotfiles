@@ -538,12 +538,14 @@ export FZF_DEFAULT_OPTS="
 # Ctrl+F configuration (rebound from Ctrl+T for Atuin AI resume)
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_CTRL_T_OPTS="
+  --tmux center,85%,80%
   --preview 'bat --style=numbers --color=always --line-range :500 {}'
   --preview-window 'right:60%:wrap'"
 
 export FZF_ALT_C_COMMAND="fd --type=d --hidden --strip-cwd-prefix --exclude .git \
   --exclude node_modules"
 export FZF_ALT_C_OPTS="
+  --tmux center,85%,80%
   --preview 'eza --icons=always --tree --level=2 --color=always {}'
   --preview-window 'right:60%'"
 
