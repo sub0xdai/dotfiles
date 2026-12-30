@@ -1,0 +1,319 @@
+namespace fanout
+
+pub fn clamp_u64(val: u64, lo: u64, hi: u64) -> u64 {
+    assert lo <= hi
+    if val < lo {
+        lo
+    } else if val > hi {
+        hi
+    } else {
+        val
+    }
+}
+
+pub fn truncate_text(text: str, max_bytes: u64) -> str {
+    assert max_bytes > 0
+    if text.len() <= max_bytes {
+        return text.clone()
+    }
+    let cut = text.floor_char_boundary(max_bytes)
+    let out = text[0..cut].clone()
+    out.push("\n...[truncated]")
+    out
+}
+
+pub fn parse_tasks_lines(raw: str) -> Vec<TaskInput> {
+    let out: Vec<TaskInput> = []
+    let idx: u64 = 1
+    for line in raw.lines() {
+        let trimmed = line.trim()
+        if trimmed.len() == 0 {
+            continue
+        }
+        if out.len() >= MAX_TASKS {
+            break
+        }
+        out.push(TaskInput { id: "task-$idx", prompt: move trimmed, cwd: "" })
+        idx += 1
+    }
+    out
+}
+
+pub fn parse_tasks_json(raw: str) -> Result<Vec<TaskInput>, str> {
+    let doc = std.json.Value.parse(raw) catch {
+        std.json.Bad { .. } => return .Err("invalid JSON task list")
+    }
+    if !doc.is_array() {
+        return .Err("task list must be a JSON array")
+    }
+    let out: Vec<TaskInput> = []
+    let n = doc.len()
+    let cap = if n < MAX_TASKS { n } else { MAX_TASKS }
+    for i in 0..cap {
+        let .Some(item) = doc.at_view(i) else { continue }
+        let idx = i + 1
+        if item.as_str() is .Some(p) {
+            let trimmed = p.trim()
+            if trimmed.len() > 0 {
+                out.push(TaskInput { id: "task-$idx", prompt: move trimmed, cwd: "" })
+            }
+            continue
+        }
+        let .Some(pv) = item.get_view("prompt") else {
+            return .Err("task at index $i missing 'prompt'")
+        }
+        let .Some(prompt) = pv.as_str() else {
+            return .Err("task at index $i 'prompt' must be a string")
+        }
+        let id = if item.get_view("id") is .Some(iv) {
+            iv.as_str() ?? "task-$idx"
+        } else {
+            "task-$idx"
+        }
+        let cwd = if item.get_view("cwd") is .Some(cv) {
+            cv.as_str() ?? ""
+        } else {
+            ""
+        }
+        out.push(TaskInput { id: move id, prompt: move prompt, cwd: move cwd })
+    }
+    .Ok(move out)
+}
+
+pub fn parse_openai_response(raw: str) -> TaskOutcome {
+    let doc = std.json.Value.parse(raw) catch {
+        std.json.Bad { .. } => return .Failed { reason: "invalid JSON from DeepSeek API" }
+    }
+    if doc.get_view("error") is .Some(err_v) {
+        let msg = if err_v.get_view("message") is .Some(m) {
+            m.as_str() ?? "API error"
+        } else {
+            "API error"
+        }
+        return .Failed { reason: move msg }
+    }
+    let .Some(choices) = doc.get_view("choices") else {
+        return .Failed { reason: "missing choices in response" }
+    }
+    let .Some(first) = choices.at_view(0) else {
+        return .Failed { reason: "empty choices array" }
+    }
+    let .Some(msg_v) = first.get_view("message") else {
+        return .Failed { reason: "missing message in choice 0" }
+    }
+    let .Some(content) = msg_v.get_view("content") else {
+        return .Failed { reason: "missing content in message" }
+    }
+    let .Some(text) = content.as_str() else {
+        return .Failed { reason: "content is not a string" }
+    }
+    let prompt_toks: u64 = 0
+    let comp_toks: u64 = 0
+    let total_toks: u64 = 0
+    if doc.get_view("usage") is .Some(u) {
+        if u.get_view("prompt_tokens") is .Some(v) {
+            prompt_toks = v.as_u64() ?? 0
+        }
+        if u.get_view("completion_tokens") is .Some(v) {
+            comp_toks = v.as_u64() ?? 0
+        }
+        if u.get_view("total_tokens") is .Some(v) {
+            total_toks = v.as_u64() ?? 0
+        }
+    }
+    let trimmed = text.trim()
+    if trimmed.len() == 0 {
+        return .Failed {
+            reason: "empty content (reasoning may have exhausted --max-tokens)",
+        }
+    }
+    .Ok {
+        output: truncate_text(trimmed, MAX_OUTPUT_CHARS),
+        prompt_tokens: prompt_toks,
+        completion_tokens: comp_toks,
+        total_tokens: total_toks,
+    }
+}
+
+priv fn parse_u64_flag(raw: str, fallback: u64) -> u64 {
+    std.num.parse_u64(raw) catch {
+        std.Malformed { .. } => fallback
+        std.Overflow { .. } => fallback
+    }
+}
+
+priv fn parse_chat_args(args: Vec<str>) -> CliCommand {
+    let opts = ChatOptions {
+        model: "deepseek-flash",
+        system_prompt: DEFAULT_CHAT_SYSTEM,
+        concurrency: 15,
+        max_tokens: 2048,
+        timeout_sec: 60,
+        tasks_file: "",
+        line_mode: false,
+    }
+    let i: u64 = 1
+    let n = args.len()
+    while i < n {
+        let .Some(arg) = args.get_view(i) else { break }
+        if arg == "--lines" {
+            opts.line_mode = true
+            i += 1
+        } else if i + 1 < n {
+            let .Some(val) = args.get_cloned(i + 1) else { break }
+            match arg {
+                "--model" => opts.model = val
+                "--system" => opts.system_prompt = val
+                "--tasks" => opts.tasks_file = val
+                "--concurrency" => {
+                    opts.concurrency = clamp_u64(
+                        parse_u64_flag(val, 15),
+                        1,
+                        MAX_CHAT_CONCURRENCY,
+                    )
+                }
+                "--max-tokens" => {
+                    opts.max_tokens = clamp_u64(parse_u64_flag(val, 2048), 16, MAX_TOKENS_CAP)
+                }
+                "--timeout" => {
+                    opts.timeout_sec = clamp_u64(parse_u64_flag(val, 60), 5, MAX_TIMEOUT_SEC)
+                }
+                _ => return .Invalid { message: "unknown chat flag: $arg" }
+            }
+            i += 2
+        } else {
+            return .Invalid { message: "missing value for chat flag: $arg" }
+        }
+    }
+    .Chat { opts: move opts }
+}
+
+priv fn parse_scout_args(args: Vec<str>) -> CliCommand {
+    let opts = ScoutOptions {
+        model: "deepseek/deepseek-flash",
+        thinking: "low",
+        concurrency: 8,
+        timeout_sec: 120,
+        default_cwd: ".",
+        tasks_file: "",
+        line_mode: false,
+    }
+    let i: u64 = 1
+    let n = args.len()
+    while i < n {
+        let .Some(arg) = args.get_view(i) else { break }
+        if arg == "--lines" {
+            opts.line_mode = true
+            i += 1
+        } else if i + 1 < n {
+            let .Some(val) = args.get_cloned(i + 1) else { break }
+            match arg {
+                "--model" => opts.model = val
+                "--thinking" => opts.thinking = val
+                "--cwd" => opts.default_cwd = val
+                "--tasks" => opts.tasks_file = val
+                "--concurrency" => {
+                    opts.concurrency = clamp_u64(
+                        parse_u64_flag(val, 8),
+                        1,
+                        MAX_SCOUT_CONCURRENCY,
+                    )
+                }
+                "--timeout" => {
+                    opts.timeout_sec = clamp_u64(parse_u64_flag(val, 120), 10, MAX_TIMEOUT_SEC)
+                }
+                _ => return .Invalid { message: "unknown scout flag: $arg" }
+            }
+            i += 2
+        } else {
+            return .Invalid { message: "missing value for scout flag: $arg" }
+        }
+    }
+    .Scout { opts: move opts }
+}
+
+priv fn parse_audit_args(args: Vec<str>) -> CliCommand {
+    let opts = AuditOptions {
+        model: "deepseek/deepseek-v4-pro",
+        thinking: "high",
+        cwd: ".",
+        requirements: "",
+        diff_range: "",
+        check_cmd: "",
+        timeout_sec: 240,
+    }
+    let i: u64 = 1
+    let n = args.len()
+    while i < n {
+        let .Some(arg) = args.get_view(i) else { break }
+        if i + 1 >= n {
+            return .Invalid { message: "missing value for audit flag: $arg" }
+        }
+        let .Some(val) = args.get_cloned(i + 1) else { break }
+        match arg {
+            "--model" => opts.model = val
+            "--thinking" => opts.thinking = val
+            "--cwd" => opts.cwd = val
+            "--req" => opts.requirements = val
+            "--diff-range" => opts.diff_range = val
+            "--check" => opts.check_cmd = val
+            "--timeout" => {
+                opts.timeout_sec = clamp_u64(parse_u64_flag(val, 240), 15, MAX_TIMEOUT_SEC)
+            }
+            _ => return .Invalid { message: "unknown audit flag: $arg" }
+        }
+        i += 2
+    }
+    .Audit { opts: move opts }
+}
+
+pub fn parse_cli(args: Vec<str>) -> CliCommand {
+    let .Some(cmd) = args.get_view(0) else { return .Help }
+    match cmd {
+        "chat" => parse_chat_args(args)
+        "scout" => parse_scout_args(args)
+        "audit" => parse_audit_args(args)
+        "help" | "-h" | "--help" => .Help
+        _ => .Invalid { message: "unknown subcommand: $cmd" }
+    }
+}
+
+test "parses json task list and string array" {
+    let raw = "[{\"id\":\"a\",\"prompt\":\"check x\"},\"check y\"]"
+    let parsed = parse_tasks_json(raw)
+    assert parsed is .Ok(_)
+    if parsed is .Ok(tasks) {
+        assert tasks.len() == 2
+        assert tasks.get_view(0).is_some()
+        assert tasks.get_view(1).is_some()
+    }
+}
+
+test "parses line prompts" {
+    let tasks = parse_tasks_lines("\nfirst idea\n  second idea  \n")
+    assert tasks.len() == 2
+    assert tasks.get_cloned(0) == .Some(TaskInput { id: "task-1", prompt: "first idea", cwd: "" })
+}
+
+test "parses openai completion json" {
+    let body = "{\"choices\":[{\"message\":{\"content\":\"  hi  \"}}],"
+    body.push("\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":5,\"total_tokens\":15}}")
+    let outcome = parse_openai_response(body)
+    assert outcome == .Ok {
+        output: "hi",
+        prompt_tokens: 10,
+        completion_tokens: 5,
+        total_tokens: 15,
+    }
+}
+
+test "clamps chat concurrency and parses audit flags" {
+    let c = parse_cli(["chat", "--concurrency", "999", "--lines"])
+    assert c is .Chat { .. }
+    if c is .Chat { opts } {
+        assert opts.concurrency == MAX_CHAT_CONCURRENCY
+        assert opts.line_mode == true
+    }
+    let a = parse_cli(["audit", "--cwd", "/tmp/repo", "--req", "fix race"])
+    assert a is .Audit { .. }
+}

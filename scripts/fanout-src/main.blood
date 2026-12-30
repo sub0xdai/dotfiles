@@ -1,0 +1,112 @@
+namespace fanout
+
+priv fn usage_text() -> str {
+    let u = "usage:\n"
+    u.push("  fanout chat  [--tasks FILE] [--lines] [--model M] [--system S]\n")
+    u.push("               [--concurrency N] [--max-tokens N] [--timeout SEC]\n")
+    u.push("  fanout scout [--tasks FILE] [--lines] [--model M] [--thinking L]\n")
+    u.push("               [--cwd DIR] [--concurrency N] [--timeout SEC]\n")
+    u.push("  fanout audit [--cwd DIR] [--model M] [--thinking L] [--check CMD]\n")
+    u.push("               [--req TEXT] [--diff-range RANGE] [--timeout SEC]\n")
+    u
+}
+
+priv fn load_task_source(tasks_file: str) -> Result<str, str>
+    needs { std.sys.Fs, std.sys.Stdio }
+{
+    if tasks_file.len() > 0 {
+        let text = std.sys.Fs.read_text(tasks_file) catch {
+            std.sys.IoError { path, .. } => return .Err("failed to read tasks file: $path")
+            std.Malformed { .. } => return .Err("tasks file is not valid UTF-8")
+        }
+        return .Ok(move text)
+    }
+    let bytes = std.sys.Stdio.read_all_bytes(MAX_STDIN_BYTES) catch {
+        std.sys.IoError { .. } => return .Err("failed to read stdin")
+    }
+    let text = bytes.to_str() catch {
+        std.Malformed { .. } => return .Err("stdin is not valid UTF-8")
+    }
+    .Ok(move text)
+}
+
+priv fn load_tasks(tasks_file: str, line_mode: bool) -> Result<Vec<TaskInput>, str>
+    needs { std.sys.Fs, std.sys.Stdio }
+{
+    let raw = match load_task_source(tasks_file) {
+        .Ok(s) => s
+        .Err(e) => return .Err(move e)
+    }
+    let tasks = if line_mode {
+        parse_tasks_lines(raw)
+    } else {
+        match parse_tasks_json(raw) {
+            .Ok(t) => t
+            .Err(e) => return .Err(move e)
+        }
+    }
+    if tasks.len() == 0 {
+        return .Err("no tasks provided")
+    }
+    .Ok(move tasks)
+}
+
+priv fn emit_report(report: WaveReport) -> u8
+    needs { std.sys.Stdio }
+    fails { std.sys.IoError, std.json.Bad }
+{
+    let compact = std.json.encode(report)
+    let pretty = std.json.format_pretty(compact)?
+    let out = pretty
+    out.push("\n")
+    std.sys.Stdio.write_out(out)?
+    if report.failed > 0 && report.succeeded == 0 {
+        1
+    } else {
+        0
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.json.Bad } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        match parse_cli(std.os.args()) {
+            .Help => {
+                std.sys.Stdio.write_out(usage_text())?
+                0
+            }
+            .Invalid { message } => {
+                std.sys.Stdio.eprintln("fanout: $message")
+                std.sys.Stdio.eprintln(usage_text())
+                2
+            }
+            .Chat { opts } => {
+                match load_tasks(opts.tasks_file, opts.line_mode) {
+                    .Ok(tasks) => {
+                        let report = run_chat_wave(tasks, opts)
+                        emit_report(report)?
+                    }
+                    .Err(msg) => {
+                        std.sys.Stdio.eprintln("fanout chat: $msg")
+                        2
+                    }
+                }
+            }
+            .Scout { opts } => {
+                match load_tasks(opts.tasks_file, opts.line_mode) {
+                    .Ok(tasks) => {
+                        let report = run_scout_wave(tasks, opts)
+                        emit_report(report)?
+                    }
+                    .Err(msg) => {
+                        std.sys.Stdio.eprintln("fanout scout: $msg")
+                        2
+                    }
+                }
+            }
+            .Audit { opts } => {
+                let report = run_audit(opts)
+                emit_report(report)?
+            }
+        }
+    }
+}

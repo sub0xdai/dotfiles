@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SRC_DIR='/home/m0xu/dotfiles/scripts/fanout-src'
+BIN="$SRC_DIR/fanout"
+AUTH_FILE='/home/m0xu/.pi/agent/auth.json'
+
+resolve_blood() {
+    if command -v blood >/dev/null 2>&1; then
+        command -v blood
+    elif [[ -x /home/m0xu/.blood/bin/blood ]]; then
+        printf '%s\n' '/home/m0xu/.blood/bin/blood'
+    else
+        printf 'fanout: blood is not installed\n' >&2
+        return 1
+    fi
+}
+
+needs_build() {
+    [[ ! -x "$BIN" ]] && return 0
+    local src
+    for src in "$SRC_DIR"/*.blood; do
+        [[ "$src" -nt "$BIN" ]] && return 0
+    done
+    return 1
+}
+
+ensure_deepseek_key() {
+    if [[ -n "${DEEPSEEK_API_KEY:-}" ]]; then
+        return 0
+    fi
+    if [[ -f "$AUTH_FILE" ]] && command -v jq >/dev/null 2>&1; then
+        local key
+        key="$(jq -r '.deepseek.key // empty' "$AUTH_FILE")"
+        if [[ -n "$key" ]]; then
+            export DEEPSEEK_API_KEY="$key"
+        fi
+    fi
+}
+
+if needs_build; then
+    blood_bin="$(resolve_blood)"
+    if [[ -z "${BLOOD_CC:-}" && -x /usr/lib/llvm22/bin/clang ]]; then
+        export BLOOD_CC='/usr/lib/llvm22/bin/clang'
+    fi
+    (cd "$SRC_DIR" && "$blood_bin" build -o "$BIN" >&2)
+fi
+
+if [[ "${1:-}" == 'chat' ]]; then
+    ensure_deepseek_key
+fi
+
+exec "$BIN" "$@"

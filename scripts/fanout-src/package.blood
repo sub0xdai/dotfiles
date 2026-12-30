@@ -1,0 +1,5 @@
+Package {
+    name: "fanout"
+    version: "0.1.0"
+    entry: "fanout.main"
+}

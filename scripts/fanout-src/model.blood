@@ -1,0 +1,107 @@
+namespace fanout
+
+pub const MAX_TASKS: u64 = 64
+pub const MAX_CHAT_CONCURRENCY: u64 = 32
+pub const MAX_SCOUT_CONCURRENCY: u64 = 24
+pub const MAX_TOKENS_CAP: u64 = 8192
+pub const MAX_TIMEOUT_SEC: u64 = 600
+pub const MAX_STDIN_BYTES: u64 = 2_000_000
+pub const MAX_DIFF_BYTES: u64 = 120_000
+pub const MAX_OUTPUT_CHARS: u64 = 16_000
+pub const NS_PER_SEC: u64 = 1_000_000_000
+
+pub const DEEPSEEK_URL: str = "https://api.deepseek.com/v1/chat/completions"
+
+pub const DEFAULT_CHAT_SYSTEM: str =
+    "Return a concise, evidence-grounded brief (<= 10 lines). No fluff or preamble."
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct TaskInput {
+    pub id: str,
+    pub prompt: str,
+    pub cwd: str = "",
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub enum TaskOutcome {
+    Ok {
+        output: str,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        total_tokens: u64,
+    },
+    Failed { reason: str },
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct WorkerReport {
+    pub id: str,
+    pub elapsed_ms: u64,
+    pub outcome: TaskOutcome,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct WaveReport {
+    pub mode: str,
+    pub model: str,
+    pub concurrency: u64,
+    pub succeeded: u64,
+    pub failed: u64,
+    pub total_tokens: u64,
+    pub results: Vec<WorkerReport>,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct ChatMessage {
+    pub role: str,
+    pub content: str,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct ChatPayload {
+    pub model: str,
+    pub messages: Vec<ChatMessage>,
+    pub max_tokens: u64,
+}
+
+@derive(std.Eq, std.Show)
+pub struct ChatOptions {
+    pub model: str,
+    pub system_prompt: str,
+    pub concurrency: u64,
+    pub max_tokens: u64,
+    pub timeout_sec: u64,
+    pub tasks_file: str,
+    pub line_mode: bool,
+}
+
+@derive(std.Eq, std.Show)
+pub struct ScoutOptions {
+    pub model: str,
+    pub thinking: str,
+    pub concurrency: u64,
+    pub timeout_sec: u64,
+    pub default_cwd: str,
+    pub tasks_file: str,
+    pub line_mode: bool,
+}
+
+@derive(std.Eq, std.Show)
+pub struct AuditOptions {
+    pub model: str,
+    pub thinking: str,
+    pub cwd: str,
+    pub requirements: str,
+    pub diff_range: str,
+    pub check_cmd: str,
+    pub timeout_sec: u64,
+}
+
+@derive(std.Eq, std.Show)
+pub enum CliCommand {
+    Chat { opts: ChatOptions },
+    Scout { opts: ScoutOptions },
+    Audit { opts: AuditOptions },
+    Help,
+    Invalid { message: str },
+}

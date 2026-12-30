@@ -1,0 +1,352 @@
+namespace fanout
+
+priv fn aggregate_wave(
+    mode: str,
+    model: str,
+    concurrency: u64,
+    move results: Vec<WorkerReport>,
+) -> WaveReport {
+    assert mode.len() > 0
+    assert concurrency > 0
+    let ok_n: u64 = 0
+    let fail_n: u64 = 0
+    let tokens: u64 = 0
+    for r in results {
+        match r.outcome {
+            .Ok { total_tokens, .. } => {
+                ok_n += 1
+                tokens += total_tokens
+            }
+            .Failed { .. } => fail_n += 1
+        }
+    }
+    WaveReport {
+        mode: mode.clone(),
+        model: model.clone(),
+        concurrency: concurrency,
+        succeeded: ok_n,
+        failed: fail_n,
+        total_tokens: tokens,
+        results: move results,
+    }
+}
+
+priv fn format_io_error(kind: std.sys.IoKind, path: str, timeout_sec: u64) -> str {
+    if kind is .TimedOut {
+        "timed out after ${timeout_sec}s: $path"
+    } else {
+        "io error: $path"
+    }
+}
+
+priv fn run_single_chat(task: TaskInput, opts: ChatOptions) -> WorkerReport
+    needs { std.sys.Process }
+{
+    assert task.id.len() > 0
+    assert task.prompt.len() > 0
+    let payload = ChatPayload {
+        model: opts.model.clone(),
+        messages: [
+            ChatMessage { role: "system", content: opts.system_prompt.clone() },
+            ChatMessage { role: "user", content: task.prompt.clone() },
+        ],
+        max_tokens: opts.max_tokens,
+    }
+    let body = std.json.encode(payload)
+    let cmd = std.sys.command("curl")
+    cmd.args = [
+        "-fsS",
+        "--max-time",
+        "${opts.timeout_sec}",
+        "--variable",
+        "%DEEPSEEK_API_KEY",
+        "--expand-header",
+        "Authorization: Bearer {{DEEPSEEK_API_KEY}}",
+        "-H",
+        "Content-Type: application/json",
+        "-d",
+        move body,
+        DEEPSEEK_URL,
+    ]
+    cmd.timeout_ns = (opts.timeout_sec + 5) * NS_PER_SEC
+    try {
+        let out = std.sys.Process.run(cmd)?
+        let outcome = parse_openai_response(out.stdout)
+        WorkerReport { id: task.id.clone(), elapsed_ms: out.elapsed_ms, outcome: move outcome }
+    } catch {
+        std.sys.IoError { kind, path } => {
+            WorkerReport {
+                id: task.id.clone(),
+                elapsed_ms: 0,
+                outcome: .Failed { reason: format_io_error(kind, path, opts.timeout_sec) },
+            }
+        }
+        std.sys.Nonzero { output } => {
+            let err_msg = output.stderr.trim()
+            let reason = if err_msg.len() > 0 { err_msg } else { "curl exited nonzero" }
+            WorkerReport {
+                id: task.id.clone(),
+                elapsed_ms: output.elapsed_ms,
+                outcome: .Failed { reason: truncate_text(reason, 512) },
+            }
+        }
+    }
+}
+
+pub fn run_chat_wave(tasks: Vec<TaskInput>, opts: ChatOptions) -> WaveReport
+    needs { std.sys.Process, std.tasks.Tasks }
+{
+    assert opts.concurrency > 0
+    assert opts.concurrency <= MAX_CHAT_CONCURRENCY
+    let n = tasks.len()
+    let conc = clamp_u64(opts.concurrency, 1, MAX_CHAT_CONCURRENCY)
+    let results = std.tasks.for_n_bounded(n, conc) { idx =>
+        let task = tasks.get_cloned(idx) ?? TaskInput { id: "missing-$idx", prompt: "?", cwd: "" }
+        run_single_chat(task, opts)
+    }
+    aggregate_wave("chat", opts.model, conc, move results)
+}
+
+priv fn run_single_scout(task: TaskInput, opts: ScoutOptions) -> WorkerReport
+    needs { std.sys.Process }
+{
+    assert task.id.len() > 0
+    assert task.prompt.len() > 0
+    let cwd = if task.cwd.len() > 0 { task.cwd.clone() } else { opts.default_cwd.clone() }
+    let cmd = std.sys.command("pi")
+    cmd.cwd = move cwd
+    cmd.args = [
+        "-p",
+        "--no-session",
+        "--no-extensions",
+        "--model",
+        opts.model.clone(),
+        "--thinking",
+        opts.thinking.clone(),
+        "--tools",
+        "read,grep,find",
+        "--exclude-tools",
+        "mcp__*",
+        "--",
+        task.prompt.clone(),
+    ]
+    cmd.timeout_ns = opts.timeout_sec * NS_PER_SEC
+    try {
+        let out = std.sys.Process.run(cmd)?
+        WorkerReport {
+            id: task.id.clone(),
+            elapsed_ms: out.elapsed_ms,
+            outcome: .Ok {
+                output: truncate_text(out.stdout.trim(), MAX_OUTPUT_CHARS),
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                total_tokens: 0,
+            },
+        }
+    } catch {
+        std.sys.IoError { kind, path } => {
+            WorkerReport {
+                id: task.id.clone(),
+                elapsed_ms: 0,
+                outcome: .Failed { reason: format_io_error(kind, path, opts.timeout_sec) },
+            }
+        }
+        std.sys.Nonzero { output } => {
+            let err_msg = output.stderr.trim()
+            let reason = if err_msg.len() > 0 { err_msg } else { "pi exited nonzero" }
+            WorkerReport {
+                id: task.id.clone(),
+                elapsed_ms: output.elapsed_ms,
+                outcome: .Failed { reason: truncate_text(reason, 512) },
+            }
+        }
+    }
+}
+
+pub fn run_scout_wave(tasks: Vec<TaskInput>, opts: ScoutOptions) -> WaveReport
+    needs { std.sys.Process, std.tasks.Tasks }
+{
+    assert opts.concurrency > 0
+    assert opts.concurrency <= MAX_SCOUT_CONCURRENCY
+    let n = tasks.len()
+    let conc = clamp_u64(opts.concurrency, 1, MAX_SCOUT_CONCURRENCY)
+    let results = std.tasks.for_n_bounded(n, conc) { idx =>
+        let task = tasks.get_cloned(idx) ?? TaskInput { id: "missing-$idx", prompt: "?", cwd: "" }
+        run_single_scout(task, opts)
+    }
+    aggregate_wave("scout", opts.model, conc, move results)
+}
+
+priv fn git_capture(cwd: str, args: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    assert cwd.len() > 0
+    let cmd = std.sys.command("git")
+    cmd.cwd = cwd.clone()
+    cmd.args = args.clone()
+    cmd.timeout_ns = 15 * NS_PER_SEC
+    try {
+        let out = std.sys.Process.run(cmd)?
+        out.stdout
+    } catch {
+        std.sys.IoError { path, .. } => "(git io error: $path)"
+        std.sys.Nonzero { .. } => "(git exited nonzero)"
+    }
+}
+
+priv fn run_check_cmd(cwd: str, check_cmd: str) -> str
+    needs { std.sys.Process }
+{
+    assert cwd.len() > 0
+    assert check_cmd.len() > 0
+    let cmd = std.sys.command("bash")
+    cmd.cwd = cwd.clone()
+    cmd.args = ["-c", check_cmd.clone()]
+    cmd.timeout_ns = 60 * NS_PER_SEC
+    try {
+        let out = std.sys.Process.run(cmd)?
+        let combined = "exit: 0\n"
+        if out.stdout.trim().len() > 0 {
+            combined.push(out.stdout.trim())
+            combined.push("\n")
+        }
+        if out.stderr.trim().len() > 0 {
+            combined.push(out.stderr.trim())
+            combined.push("\n")
+        }
+        truncate_text(combined, 8000)
+    } catch {
+        std.sys.IoError { kind, path } => format_io_error(kind, path, 60)
+        std.sys.Nonzero { output } => {
+            let combined = "exit: nonzero\n"
+            if output.stdout.trim().len() > 0 {
+                combined.push(output.stdout.trim())
+                combined.push("\n")
+            }
+            if output.stderr.trim().len() > 0 {
+                combined.push(output.stderr.trim())
+                combined.push("\n")
+            }
+            truncate_text(combined, 8000)
+        }
+    }
+}
+
+priv fn build_audit_prompt(
+    opts: AuditOptions,
+    status: str,
+    diff: str,
+    check_out: str,
+) -> str {
+    let prompt = "You are an independent Pass 2 code reviewer (read-only).\n"
+    prompt.push("Question: Would a fresh senior reviewer approve this change?\n")
+    prompt.push("For every PASS claim, quote file:line or the verification output below.\n")
+    prompt.push("End with `Verdict: approve` or `Verdict: change requested` + concrete issues.\n\n")
+    if opts.requirements.len() > 0 {
+        prompt.push("## Stated requirements\n${opts.requirements}\n\n")
+    }
+    if opts.check_cmd.len() > 0 {
+        prompt.push("## Verification command: `${opts.check_cmd}`\n```\n$check_out\n```\n\n")
+    }
+    prompt.push("## git status --short\n$status\n\n")
+    prompt.push("## git diff\n```diff\n$diff\n```\n")
+    prompt
+}
+
+pub fn run_audit(opts: AuditOptions) -> WaveReport
+    needs { std.sys.Process }
+{
+    assert opts.cwd.len() > 0
+    assert opts.model.len() > 0
+    let status = git_capture(opts.cwd, ["status", "--short"])
+    let diff_raw = if opts.diff_range.len() > 0 {
+        git_capture(opts.cwd, ["diff", opts.diff_range.clone()])
+    } else {
+        let wt = git_capture(opts.cwd, ["diff", "HEAD"])
+        if wt.trim().len() > 0 {
+            wt
+        } else {
+            git_capture(opts.cwd, ["diff", "HEAD~1..HEAD"])
+        }
+    }
+    let check_out = if opts.check_cmd.len() > 0 {
+        run_check_cmd(opts.cwd, opts.check_cmd)
+    } else {
+        ""
+    }
+    let diff = truncate_text(diff_raw, MAX_DIFF_BYTES)
+    let prompt = build_audit_prompt(opts, status, diff, check_out)
+    let cmd = std.sys.command("pi")
+    cmd.cwd = opts.cwd.clone()
+    cmd.args = [
+        "-p",
+        "--no-session",
+        "--no-extensions",
+        "--model",
+        opts.model.clone(),
+        "--thinking",
+        opts.thinking.clone(),
+        "--tools",
+        "read,grep,find",
+        "--exclude-tools",
+        "mcp__*",
+        "--",
+        move prompt,
+    ]
+    cmd.timeout_ns = opts.timeout_sec * NS_PER_SEC
+    let report = try {
+        let out = std.sys.Process.run(cmd)?
+        WorkerReport {
+            id: "audit-pass2",
+            elapsed_ms: out.elapsed_ms,
+            outcome: .Ok {
+                output: truncate_text(out.stdout.trim(), MAX_OUTPUT_CHARS),
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                total_tokens: 0,
+            },
+        }
+    } catch {
+        std.sys.IoError { kind, path } => {
+            WorkerReport {
+                id: "audit-pass2",
+                elapsed_ms: 0,
+                outcome: .Failed { reason: format_io_error(kind, path, opts.timeout_sec) },
+            }
+        }
+        std.sys.Nonzero { output } => {
+            let err_msg = output.stderr.trim()
+            let reason = if err_msg.len() > 0 { err_msg } else { "pi audit exited nonzero" }
+            WorkerReport {
+                id: "audit-pass2",
+                elapsed_ms: output.elapsed_ms,
+                outcome: .Failed { reason: truncate_text(reason, 512) },
+            }
+        }
+    }
+    aggregate_wave("audit", opts.model, 1, [move report])
+}
+
+test "aggregates succeeded failed and token counts" {
+    let items: Vec<WorkerReport> = [
+        WorkerReport {
+            id: "a",
+            elapsed_ms: 100,
+            outcome: .Ok {
+                output: "ok",
+                prompt_tokens: 10,
+                completion_tokens: 5,
+                total_tokens: 15,
+            },
+        },
+        WorkerReport {
+            id: "b",
+            elapsed_ms: 50,
+            outcome: .Failed { reason: "timeout" },
+        },
+    ]
+    let wave = aggregate_wave("chat", "deepseek-flash", 4, move items)
+    assert wave.succeeded == 1
+    assert wave.failed == 1
+    assert wave.total_tokens == 15
+}
