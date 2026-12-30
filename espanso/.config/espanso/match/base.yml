@@ -30,6 +30,11 @@ matches:
     replace: "47huk4hc@anonaddy.me"
 
 
+  - trigger: ":mobile"
+    replace: "0435401240"
+
+
+
   - trigger: ":gh"
     replace: "github.com/sub0xdai"
 

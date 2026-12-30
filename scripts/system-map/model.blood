@@ -1,0 +1,79 @@
+namespace system_map
+
+pub const MAX_ITEMS: u64 = 4096
+pub const PROBE_TIMEOUT_NS: u64 = 10_000_000_000
+
+@derive(Copy, std.Eq, std.Show, std.Json)
+pub enum ItemKind {
+    NativePkg,
+    AurPkg,
+    StowPkg,
+    Script,
+    I3Exec,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub enum WaylandAction {
+    Keep,
+    Swap { replacement: str, note: str },
+    Drop { reason: str },
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct MigrationItem {
+    pub kind: ItemKind,
+    pub name: str,
+    pub action: WaylandAction,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub enum ProbeStatus {
+    Ok,
+    Unavailable { reason: str },
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct ProbeList {
+    pub status: ProbeStatus,
+    pub items: Vec<str>,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct HarnessState {
+    pub pi_head: str,
+    pub pi_packages: Vec<str>,
+    pub n0x_harness_present: bool,
+    pub agy_skills_count: u64,
+    pub blood_version: str,
+    pub blood_toolchains: Vec<str>,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct SystemMap {
+    pub hostname: str,
+    pub kernel: str,
+    pub dotfiles_dir: str,
+    pub dotfiles_head: str,
+    pub native_packages: ProbeList,
+    pub aur_packages: ProbeList,
+    pub mise_tools: ProbeList,
+    pub cargo_bins: ProbeList,
+    pub uv_tools: ProbeList,
+    pub system_units: ProbeList,
+    pub user_units: ProbeList,
+    pub stow_packages: Vec<str>,
+    pub dotfiles_scripts: Vec<str>,
+    pub i3_execs: Vec<str>,
+    pub harnesses: HarnessState,
+    pub wayland_migration: Vec<MigrationItem>,
+}
+
+pub fn probe_ok(move items: Vec<str>) -> ProbeList {
+    assert items.len() <= MAX_ITEMS
+    ProbeList { status: .Ok, items: move items }
+}
+
+pub fn probe_unavailable(reason: str) -> ProbeList {
+    assert reason.len() > 0
+    ProbeList { status: .Unavailable { reason: reason.clone() }, items: [] }
+}

@@ -1,0 +1,984 @@
+{
+  "hostname": "sub0x",
+  "kernel": "7.3.7-arch1-1",
+  "dotfiles_dir": "/home/m0xu/dotfiles",
+  "dotfiles_head": "f9e489f",
+  "native_packages": {
+    "status": "Ok",
+    "items": [
+      "7zip",
+      "age",
+      "alacritty",
+      "amd-ucode",
+      "anki",
+      "ansible",
+      "arch-wiki-docs",
+      "autoconf-archive",
+      "autotiling",
+      "base",
+      "base-devel",
+      "bat",
+      "bluetui",
+      "bluez-utils",
+      "breeze-icons",
+      "btop",
+      "calc",
+      "cargo-sweep",
+      "chromium",
+      "clamav",
+      "clang",
+      "cmake",
+      "code",
+      "copyparty",
+      "copyq",
+      "cowsay",
+      "direnv",
+      "discord",
+      "dkms",
+      "dmenu",
+      "dmidecode",
+      "dnsmasq",
+      "docker",
+      "docker-compose",
+      "dunst",
+      "dysk",
+      "earlyoom",
+      "evtest",
+      "eza",
+      "fastfetch",
+      "fd",
+      "feh",
+      "ffmpegthumbnailer",
+      "firefox",
+      "flameshot",
+      "fuse2",
+      "fzf",
+      "gamescope",
+      "gammastep",
+      "ghidra",
+      "ghostty",
+      "git",
+      "git-delta",
+      "git-lfs",
+      "github-cli",
+      "glfw",
+      "glib2-devel",
+      "glow",
+      "gnome-keyring",
+      "gnome-themes-extra",
+      "go",
+      "go-tools",
+      "gobject-introspection",
+      "grub",
+      "gst-libav",
+      "gst-plugin-pipewire",
+      "hexedit",
+      "htop",
+      "hyperfine",
+      "i3-wm",
+      "i3blocks",
+      "i3status",
+      "iftop",
+      "imagemagick",
+      "iptables",
+      "iwd",
+      "jp2a",
+      "jq",
+      "jupyter-notebook",
+      "lazygit",
+      "lib32-nvidia-utils",
+      "lib32-vulkan-radeon",
+      "libnotify",
+      "libpulse",
+      "libva-nvidia-driver",
+      "libvirt",
+      "lightdm",
+      "lightdm-gtk-greeter",
+      "lightdm-gtk-greeter-settings",
+      "lightdm-webkit2-greeter",
+      "linux",
+      "linux-firmware",
+      "linux-firmware-nvidia",
+      "linux-headers",
+      "lld",
+      "llvm",
+      "lshw",
+      "lsof",
+      "lxappearance",
+      "lynis",
+      "man-db",
+      "markdown-oxide",
+      "meson",
+      "mise",
+      "mold",
+      "mpv",
+      "mtr",
+      "mupdf",
+      "nano",
+      "ncdu",
+      "neovim",
+      "ngrep",
+      "noto-fonts-emoji",
+      "npm",
+      "nvidia-open-dkms",
+      "obs-studio",
+      "openssh",
+      "openvpn",
+      "packer",
+      "pacman-contrib",
+      "pgcli",
+      "picom",
+      "pika-backup",
+      "pinta",
+      "pipewire",
+      "pipewire-alsa",
+      "pipewire-jack",
+      "pipewire-pulse",
+      "planify",
+      "podman",
+      "polybar",
+      "poppler-glib",
+      "postgresql-libs",
+      "presenterm",
+      "protontricks",
+      "python-docutils",
+      "qemu-full",
+      "qt6-multimedia-ffmpeg",
+      "r",
+      "read-edid",
+      "reflector",
+      "ripgrep",
+      "rofi",
+      "ruby",
+      "ruff",
+      "sassc",
+      "sd",
+      "seahorse",
+      "shellcheck",
+      "shfmt",
+      "smartmontools",
+      "socat",
+      "sops",
+      "starship",
+      "steam",
+      "stow",
+      "strace",
+      "sysstat",
+      "tailscale",
+      "tcpdump",
+      "tealdeer",
+      "tectonic",
+      "texlive-basic",
+      "texlive-bin",
+      "texlive-latex",
+      "texlive-latexextra",
+      "tigervnc",
+      "tk",
+      "tmux",
+      "tokei",
+      "trash-cli",
+      "tree",
+      "tree-sitter-cli",
+      "ttf-jetbrains-mono-nerd",
+      "ttyd",
+      "typst",
+      "unzip",
+      "v4l2loopback-dkms",
+      "vala",
+      "valkey",
+      "vim",
+      "virt-manager",
+      "vulkan-radeon",
+      "watchexec",
+      "wget",
+      "wikiman",
+      "wireless_tools",
+      "wireplumber",
+      "wpa_supplicant",
+      "xclip",
+      "xdot",
+      "xh",
+      "xorg-server-xvfb",
+      "xorg-xev",
+      "xorg-xhost",
+      "xorg-xinit",
+      "xorg-xrandr",
+      "xsettingsd",
+      "xss-lock",
+      "xterm",
+      "yazi",
+      "yq",
+      "zathura",
+      "zathura-pdf-mupdf",
+      "zig",
+      "zip",
+      "zoxide",
+      "zram-generator",
+      "zsh"
+    ]
+  },
+  "aur_packages": {
+    "status": "Ok",
+    "items": [
+      "arc-gtk-theme",
+      "beads-rust-bin",
+      "cglm",
+      "elan-lean",
+      "espanso-x11-bin",
+      "foundry-bin",
+      "ghgrab-bin",
+      "gnu-netcat",
+      "gtk-engine-murrine",
+      "i3lock-color",
+      "infisical-bin",
+      "libclipboard-git",
+      "lightdm-webkit-theme-aether",
+      "limusic-bin",
+      "localsend",
+      "obs-multi-rtmp",
+      "obsidian-bin",
+      "pandoc-bin",
+      "python-jupytext",
+      "redli-bin",
+      "sesh-bin",
+      "sioyek-git",
+      "snapd",
+      "snitch-bin",
+      "themix-gui-git",
+      "vagrant",
+      "xidlehook",
+      "yay-bin",
+      "zen-browser-bin"
+    ]
+  },
+  "mise_tools": {
+    "status": "Ok",
+    "items": [
+      "atuin           18.28.0 (pruned in 24h)",
+      "atuin           18.29.0",
+      "bun             1.4.5 (pruned in 24h)",
+      "bun             1.5.0",
+      "go              1.24.2                             ~/.tool-versions  1.24.2",
+      "go              1.27.2",
+      "go              1.27.5",
+      "herdr           0.9.5",
+      "http:tla2tools  1.7.4",
+      "java            temurin-25.0.5+8.0.LTS",
+      "node            26.15.1",
+      "odin            dev-2026-12 (pruned in 24h)",
+      "odin            dev-2026-12a",
+      "poetry          2.1.3                              ~/.tool-versions  2.1.3",
+      "poetry          2.5.1",
+      "python          3.15.3",
+      "rust            1.100.1 (symlink) (pruned in 24h)",
+      "rust            1.101.0 (symlink)",
+      "zig             0.17.1"
+    ]
+  },
+  "cargo_bins": {
+    "status": "Ok",
+    "items": [
+      "ast-grep",
+      "cargo-audit",
+      "cargo-install-update",
+      "cargo-install-update-config",
+      "cargo-leptos",
+      "cargo-sqlx",
+      "just",
+      "kelora",
+      "sg",
+      "sgrep",
+      "sqlx",
+      "synapse_mcp",
+      "tdd-guard-rust",
+      "trunk",
+      "tuxedo"
+    ]
+  },
+  "uv_tools": {
+    "status": "Ok",
+    "items": [
+      "arc-canteen",
+      "aristotlelib",
+      "graphifyy",
+      "internetarchive",
+      "pre-commit",
+      "prime",
+      "python-lsp-server",
+      "sshuttle"
+    ]
+  },
+  "system_units": {
+    "status": "Ok",
+    "items": [
+      "auditd.service",
+      "bluetooth.service",
+      "clamav-freshclam.service",
+      "docker.service",
+      "earlyoom.service",
+      "fstrim.timer",
+      "getty@.service",
+      "iwd.service",
+      "libvirtd-admin.socket",
+      "libvirtd-ro.socket",
+      "libvirtd.service",
+      "libvirtd.socket",
+      "lightdm.service",
+      "nftables.service",
+      "nix-daemon.socket",
+      "remote-fs.target",
+      "snapd.apparmor.service",
+      "snapd.service",
+      "snapd.socket",
+      "sshd.service",
+      "systemd-network-generator.service",
+      "systemd-networkd-wait-online.service",
+      "systemd-networkd.service",
+      "systemd-networkd.socket",
+      "systemd-resolved.service",
+      "systemd-timesyncd.service",
+      "systemd-userdbd.socket",
+      "tailscaled.service",
+      "var-lib-snapd-snap-bare-5.mount",
+      "var-lib-snapd-snap-core22-3177.mount",
+      "var-lib-snapd-snap-discord-327.mount",
+      "var-lib-snapd-snap-discord-328.mount",
+      "var-lib-snapd-snap-gnome\\x2d42\\x2d2204-263.mount",
+      "var-lib-snapd-snap-gtk\\x2dcommon\\x2dthemes-1535.mount",
+      "var-lib-snapd-snap-snapd-28332.mount",
+      "virtlockd-admin.socket",
+      "virtlockd.socket",
+      "virtlogd-admin.socket",
+      "virtlogd.socket"
+    ]
+  },
+  "user_units": {
+    "status": "Ok",
+    "items": [
+      "gnome-keyring-daemon.socket",
+      "p11-kit-server.socket",
+      "pipewire-pulse.socket",
+      "pipewire.socket",
+      "wireplumber.service",
+      "xdg-user-dirs.service"
+    ]
+  },
+  "stow_packages": [
+    "alacritty",
+    "astro",
+    "atuin",
+    "bash",
+    "btop",
+    "cheat",
+    "dunst",
+    "espanso",
+    "eza",
+    "fastfetch",
+    "flameshot",
+    "gammastep",
+    "ghostty",
+    "herdr",
+    "i3",
+    "lazygit",
+    "micro",
+    "nvim",
+    "pgcli",
+    "picom",
+    "polybar",
+    "rofi",
+    "screenlayout",
+    "sioyek",
+    "starship",
+    "systemd",
+    "tmux",
+    "tuicr",
+    "typst",
+    "xresources",
+    "zed",
+    "zsh"
+  ],
+  "dotfiles_scripts": [
+    "__check.sh",
+    "__check_jev_argv.sh",
+    "__sgrep.sh",
+    "alert.sh",
+    "analyze-logs.sh",
+    "betterlock_single_display.sh",
+    "convert_keypair_to_base58.py",
+    "custom_flameshot.sh",
+    "dotfiles",
+    "downloads.sh",
+    "eink.sh",
+    "grep_open.sh",
+    "install-stuff-with-pacman.sh",
+    "installed.sh",
+    "jev-trigger",
+    "jev.sh",
+    "jev_sieve_report.sh",
+    "journal_org.sh",
+    "kebab_case.sh",
+    "lattice_index.sh",
+    "lock.sh",
+    "manage_monitors.sh",
+    "mem_compact.sh",
+    "mise_migrate.sh",
+    "mise_update.sh",
+    "my_system.sh",
+    "obsfix",
+    "prolong_decisions.sh",
+    "rename_pics.sh",
+    "repo.sh",
+    "run-burpsuite.sh",
+    "run-wireshark.sh",
+    "scythe_bootstrap.sh",
+    "scythe_build.sh",
+    "scythe_ingest.sh",
+    "scythe_render.sh",
+    "setup-commands.sh",
+    "setup-git-config.sh",
+    "setup_go.sh",
+    "setup_home_office.sh",
+    "setup_ralph.sh",
+    "setup_subagents.sh",
+    "setup_vox.sh",
+    "snake_case.sh",
+    "ste_lint.py",
+    "syslog-analyzer.sh",
+    "sysmaintenance.sh",
+    "system-map",
+    "tree.sh",
+    "trust-ca.sh",
+    "wallpaper.sh",
+    "windows-priv-debloat.ps1",
+    "workspace-snapshot",
+    "xautolock_wrapper.sh"
+  ],
+  "i3_execs": [
+    "exec_always --no-startup-id ~/dotfiles/scripts/manage_monitors.sh",
+    "exec_always --no-startup-id xsetroot -cursor_name left_ptr",
+    "exec_always --no-startup-id echo \"Xcursor.size: 24\" > ~/.Xresources",
+    "exec_always --no-startup-id xrdb -merge ~/.Xresources",
+    "exec_always --no-startup-id sleep 0.5 && xmodmap ~/.xmodmap",
+    "exec_always --no-startup-id xset r rate 200 40",
+    "exec --no-startup-id /usr/bin/gnome-keyring-daemon --start --components=pkcs11,secrets,ssh",
+    "exec --no-startup-id dbus-update-activation-environment --systemd DISPLAY",
+    "exec --no-startup-id flameshot",
+    "exec --no-startup-id copyq",
+    "exec_always --no-startup-id gsettings set org.gnome.desktop.interface icon-theme 'Adwaita'",
+    "exec_always --no-startup-id killall polybar",
+    "exec_always --no-startup-id ~/.config/polybar/launch_polybar.sh",
+    "exec --no-startup-id dex --autostart --environment i3",
+    "exec --no-startup-id nm-applet",
+    "exec_always --no-startup-id picom -b --config ~/.config/picom/picom.conf",
+    "exec_always --no-startup-id autotiling &",
+    "exec --no-startup-id xset s off -dpms",
+    "exec --no-startup-id xidlehook \\",
+    "exec --no-startup-id xfce4-power-manager",
+    "exec --no-startup-id gammastep",
+    "exec --no-startup-id dunst"
+  ],
+  "harnesses": {
+    "pi_head": "bfb94ba",
+    "pi_packages": [
+      "git:github.com/DietrichGebert/ponytail",
+      "git:github.com/eko24ive/pi-ask",
+      "npm:@ff-labs/pi-fff",
+      "npm:@tungthedev/pi-extensions",
+      "npm:@upstash/context7-pi",
+      "npm:@yeliu84/pi-model-router",
+      "npm:pi-sandbox",
+      "npm:pi-web-access",
+      "npm:vim-motions-pi"
+    ],
+    "n0x_harness_present": true,
+    "agy_skills_count": 40,
+    "blood_version": "blood 0.0.27 (#b574eb11, store vintage #b6a0044a)",
+    "blood_toolchains": [
+      "v0.0.27"
+    ]
+  },
+  "wayland_migration": [
+    {
+      "kind": "NativePkg",
+      "name": "copyq",
+      "action": {
+        "Swap": {
+          "replacement": "wl-clipboard + cliphist",
+          "note": "Wayland clipboard"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "dmenu",
+      "action": {
+        "Swap": {
+          "replacement": "fuzzel or wmenu",
+          "note": "Native Wayland menu"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "feh",
+      "action": {
+        "Swap": {
+          "replacement": "swaybg or swww",
+          "note": "Wayland wallpaper daemon"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "flameshot",
+      "action": {
+        "Swap": {
+          "replacement": "grim + slurp + satty",
+          "note": "Wayland screenshots"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "i3-wm",
+      "action": {
+        "Swap": {
+          "replacement": "sway",
+          "note": "Drop-in i3-compatible Wayland compositor"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "i3blocks",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Native Wayland status bar"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "i3status",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Native Wayland status bar"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "lightdm",
+      "action": {
+        "Swap": {
+          "replacement": "greetd + tuigreet",
+          "note": "Wayland display manager"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "picom",
+      "action": {
+        "Drop": {
+          "reason": "Wayland compositors handle compositing natively"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "polybar",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Native Wayland status bar"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "rofi",
+      "action": {
+        "Swap": {
+          "replacement": "rofi-wayland or fuzzel",
+          "note": "Native Wayland launcher"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xclip",
+      "action": {
+        "Swap": {
+          "replacement": "wl-clipboard + cliphist",
+          "note": "Wayland clipboard"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xorg-server-xvfb",
+      "action": {
+        "Drop": {
+          "reason": "Xorg server or video driver not needed on Wayland"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xorg-xev",
+      "action": {
+        "Drop": {
+          "reason": "X11-only utility; configure via sway input/output/exec"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xorg-xhost",
+      "action": {
+        "Drop": {
+          "reason": "Xorg server or video driver not needed on Wayland"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xorg-xinit",
+      "action": {
+        "Drop": {
+          "reason": "X11-only utility; configure via sway input/output/exec"
+        }
+      }
+    },
+    {
+      "kind": "NativePkg",
+      "name": "xorg-xrandr",
+      "action": {
+        "Swap": {
+          "replacement": "kanshi + wlr-randr",
+          "note": "Wayland output profiles"
+        }
+      }
+    },
+    {
+      "kind": "AurPkg",
+      "name": "espanso-x11-bin",
+      "action": {
+        "Swap": {
+          "replacement": "espanso-wayland",
+          "note": "Wayland text expander"
+        }
+      }
+    },
+    {
+      "kind": "AurPkg",
+      "name": "i3lock-color",
+      "action": {
+        "Swap": {
+          "replacement": "swaylock-effects",
+          "note": "Wayland screen locker"
+        }
+      }
+    },
+    {
+      "kind": "AurPkg",
+      "name": "lightdm-webkit-theme-aether",
+      "action": {
+        "Swap": {
+          "replacement": "greetd + tuigreet",
+          "note": "Wayland display manager"
+        }
+      }
+    },
+    {
+      "kind": "AurPkg",
+      "name": "xidlehook",
+      "action": {
+        "Swap": {
+          "replacement": "swayidle",
+          "note": "Wayland idle daemon"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "espanso",
+      "action": {
+        "Swap": {
+          "replacement": "espanso-wayland",
+          "note": "Keep matches; switch package to espanso-wayland"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "flameshot",
+      "action": {
+        "Swap": {
+          "replacement": "grim + slurp + satty",
+          "note": "Replace X11 screenshot config"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "i3",
+      "action": {
+        "Swap": {
+          "replacement": "sway",
+          "note": "Port ~/.config/i3/config to ~/.config/sway/config"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "picom",
+      "action": {
+        "Drop": {
+          "reason": "No separate compositor needed under Sway"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "polybar",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Replace polybar bars with waybar config + style.css"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "rofi",
+      "action": {
+        "Swap": {
+          "replacement": "fuzzel or rofi-wayland",
+          "note": "Update launcher theme for Wayland"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "screenlayout",
+      "action": {
+        "Swap": {
+          "replacement": "kanshi",
+          "note": "Replace xrandr scripts with kanshi output profiles"
+        }
+      }
+    },
+    {
+      "kind": "StowPkg",
+      "name": "xresources",
+      "action": {
+        "Drop": {
+          "reason": "Move cursor/DPI/font settings into sway + ghostty"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "betterlock_single_display.sh",
+      "action": {
+        "Swap": {
+          "replacement": "swaylock",
+          "note": "Replace i3lock wrapper with swaylock"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "custom_flameshot.sh",
+      "action": {
+        "Swap": {
+          "replacement": "grim + slurp",
+          "note": "Replace X11 flameshot capture"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "lock.sh",
+      "action": {
+        "Swap": {
+          "replacement": "swaylock",
+          "note": "Replace i3lock wrapper with swaylock"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "manage_monitors.sh",
+      "action": {
+        "Swap": {
+          "replacement": "kanshi / wlr-randr",
+          "note": "Replace xrandr monitor layout"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "wallpaper.sh",
+      "action": {
+        "Swap": {
+          "replacement": "swaybg / swww",
+          "note": "Replace feh/xwallpaper command"
+        }
+      }
+    },
+    {
+      "kind": "Script",
+      "name": "xautolock_wrapper.sh",
+      "action": {
+        "Swap": {
+          "replacement": "swayidle",
+          "note": "Replace xautolock with swayidle"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id ~/dotfiles/scripts/manage_monitors.sh",
+      "action": {
+        "Swap": {
+          "replacement": "kanshi",
+          "note": "Automatic Wayland output hotplug profiles"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id xsetroot -cursor_name left_ptr",
+      "action": {
+        "Swap": {
+          "replacement": "seat * xcursor_theme",
+          "note": "Set cursor size/theme natively in sway config"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id echo \"Xcursor.size: 24\" > ~/.Xresources",
+      "action": {
+        "Swap": {
+          "replacement": "seat * xcursor_theme",
+          "note": "Set cursor size/theme natively in sway config"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id xrdb -merge ~/.Xresources",
+      "action": {
+        "Swap": {
+          "replacement": "seat * xcursor_theme",
+          "note": "Set cursor size/theme natively in sway config"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id sleep 0.5 && xmodmap ~/.xmodmap",
+      "action": {
+        "Swap": {
+          "replacement": "input type:keyboard",
+          "note": "Set repeat_delay, repeat_rate, xkb_options in sway"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id xset r rate 200 40",
+      "action": {
+        "Swap": {
+          "replacement": "input type:keyboard",
+          "note": "Set repeat_delay, repeat_rate, xkb_options in sway"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec --no-startup-id dbus-update-activation-environment --systemd DISPLAY",
+      "action": {
+        "Swap": {
+          "replacement": "WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway",
+          "note": "Export Wayland env to systemd"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec --no-startup-id flameshot",
+      "action": {
+        "Swap": {
+          "replacement": "grim + slurp + satty",
+          "note": "Bind screenshot keys directly in sway"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec --no-startup-id copyq",
+      "action": {
+        "Swap": {
+          "replacement": "wl-paste --watch cliphist store",
+          "note": "Wayland clipboard history daemon"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id killall polybar",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Launch waybar via sway bar_command or exec"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id ~/.config/polybar/launch_polybar.sh",
+      "action": {
+        "Swap": {
+          "replacement": "waybar",
+          "note": "Launch waybar via sway bar_command or exec"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec_always --no-startup-id picom -b --config ~/.config/picom/picom.conf",
+      "action": {
+        "Drop": {
+          "reason": "Compositor built into Sway"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec --no-startup-id xset s off -dpms",
+      "action": {
+        "Swap": {
+          "replacement": "swayidle + swaylock",
+          "note": "Handle DPMS and idle lock in swayidle"
+        }
+      }
+    },
+    {
+      "kind": "I3Exec",
+      "name": "exec --no-startup-id xidlehook \\",
+      "action": {
+        "Swap": {
+          "replacement": "swayidle + swaylock",
+          "note": "Handle DPMS and idle lock in swayidle"
+        }
+      }
+    }
+  ]
+}

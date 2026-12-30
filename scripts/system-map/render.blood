@@ -1,0 +1,148 @@
+namespace system_map
+
+priv fn kind_label(kind: ItemKind) -> str {
+    match kind {
+        .NativePkg => "pacman"
+        .AurPkg => "aur"
+        .StowPkg => "stow"
+        .Script => "script"
+        .I3Exec => "i3-exec"
+    }
+}
+
+priv fn push_probe_section(mut out: str, title: str, probe: ProbeList) {
+    out.push("## $title (${probe.items.len()})\n\n")
+    match probe.status {
+        .Unavailable { reason } => {
+            out.push("- Unavailable: $reason\n\n")
+        }
+        .Ok => {
+            if probe.items.len() == 0 {
+                out.push("- None\n\n")
+                return
+            }
+            for item in probe.items {
+                out.push("- `$item`\n")
+            }
+            out.push("\n")
+        }
+    }
+}
+
+priv fn push_migration_tables(mut out: str, items: Vec<MigrationItem>) {
+    out.push("## Wayland (Sway) Migration Audit\n\n")
+    out.push("### Swap for Wayland equivalents\n\n")
+    out.push("| Source | Item | Wayland Replacement | Notes |\n")
+    out.push("|---|---|---|---|\n")
+    let swap_count: u64 = 0
+    for item in items {
+        if item.action is .Swap { replacement, note } {
+            let lbl = kind_label(item.kind)
+            out.push("| $lbl | `${item.name}` | $replacement | $note |\n")
+            swap_count += 1
+        }
+    }
+    if swap_count == 0 {
+        out.push("| - | None | - | - |\n")
+    }
+    out.push("\n### Drop (X11-only)\n\n")
+    out.push("| Source | Item | Reason |\n")
+    out.push("|---|---|---|\n")
+    let drop_count: u64 = 0
+    for item in items {
+        if item.action is .Drop { reason } {
+            let lbl = kind_label(item.kind)
+            out.push("| $lbl | `${item.name}` | $reason |\n")
+            drop_count += 1
+        }
+    }
+    if drop_count == 0 {
+        out.push("| - | None | - |\n")
+    }
+    out.push("\n")
+}
+
+pub fn render_json(state: SystemMap) -> str fails { std.json.Bad } {
+    assert state.hostname.len() > 0
+    assert state.dotfiles_dir.len() > 0
+    let compact = std.json.encode(state)
+    let pretty = std.json.format_pretty(compact)?
+    let out = pretty
+    out.push("\n")
+    out
+}
+
+pub fn render_markdown(state: SystemMap) -> str {
+    assert state.hostname.len() > 0
+    assert state.dotfiles_dir.len() > 0
+    let out = "# Arch System State & Wayland Migration Map\n\n"
+    out.push("- Host: `${state.hostname}` (kernel `${state.kernel}`)\n")
+    out.push("- Dotfiles: `${state.dotfiles_dir}` @ `${state.dotfiles_head}`\n")
+    out.push("- Native explicit packages: ${state.native_packages.items.len()}\n")
+    out.push("- AUR packages: ${state.aur_packages.items.len()}\n")
+    out.push("- Stow packages: ${state.stow_packages.len()}\n")
+    out.push("- Blood: `${state.harnesses.blood_version}`\n")
+    out.push("- Pi harness: `${state.harnesses.pi_head}` ")
+    out.push("(${state.harnesses.pi_packages.len()} packages)\n")
+    out.push("- Agy n0x-harness: ${state.harnesses.n0x_harness_present} ")
+    out.push("(${state.harnesses.agy_skills_count} active skills)\n\n")
+    push_migration_tables(mut out, state.wayland_migration)
+    out.push("## Stow Packages (${state.stow_packages.len()})\n\n")
+    for s in state.stow_packages {
+        out.push("- `$s`\n")
+    }
+    out.push("\n")
+    push_probe_section(mut out, "AUR Packages", state.aur_packages)
+    push_probe_section(mut out, "Mise Runtimes", state.mise_tools)
+    push_probe_section(mut out, "Cargo Binaries", state.cargo_bins)
+    push_probe_section(mut out, "UV Tools", state.uv_tools)
+    push_probe_section(mut out, "Enabled System Units", state.system_units)
+    push_probe_section(mut out, "Enabled User Units", state.user_units)
+    out.push("## Agent Harness Packages (pi)\n\n")
+    for p in state.harnesses.pi_packages {
+        out.push("- `$p`\n")
+    }
+    out.push("\n")
+    out
+}
+
+test "renders json and markdown cleanly" {
+    let sample = SystemMap {
+        hostname: "archbox",
+        kernel: "6.12.0",
+        dotfiles_dir: "/home/m0xu/dotfiles",
+        dotfiles_head: "abc1234",
+        native_packages: probe_ok(["ghostty", "i3-wm"]),
+        aur_packages: probe_ok(["espanso-x11-bin"]),
+        mise_tools: probe_ok(["go 1.27.5"]),
+        cargo_bins: probe_ok(["just"]),
+        uv_tools: probe_unavailable("missing"),
+        system_units: probe_ok(["NetworkManager.service"]),
+        user_units: probe_ok(["workspace-snapshot.timer"]),
+        stow_packages: ["i3", "nvim"],
+        dotfiles_scripts: ["lock.sh"],
+        i3_execs: ["exec_always picom -b"],
+        harnesses: HarnessState {
+            pi_head: "bfb94ba",
+            pi_packages: ["npm:pi-web-access"],
+            n0x_harness_present: true,
+            agy_skills_count: 41,
+            blood_version: "blood 0.0.27",
+            blood_toolchains: ["v0.0.27"],
+        },
+        wayland_migration: build_migration_items(
+            ["ghostty", "i3-wm"],
+            ["espanso-x11-bin"],
+            ["i3", "nvim"],
+            ["lock.sh"],
+            ["exec_always picom -b"],
+        ),
+    }
+    let json = render_json(sample)?
+    assert json.contains("\"hostname\": \"archbox\"")
+    assert json.contains("\"sway\"")
+    let md = render_markdown(sample)
+    assert md.contains("Wayland (Sway) Migration Audit")
+    assert md.contains("espanso-wayland")
+    assert md.contains("picom")
+}

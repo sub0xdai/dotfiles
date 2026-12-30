@@ -1,0 +1,5 @@
+Package {
+    name: "system_map"
+    version: "0.1.0"
+    entry: "system_map.main"
+}

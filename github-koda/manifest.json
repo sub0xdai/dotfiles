@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Koda Dark",
+  "version": "1.0.0",
+  "description": "Koda Dark monochrome and warm gold UI theme for GitHub",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*",
+        "https://gist.github.com/*"
+      ],
+      "css": [
+        "koda-github.css"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

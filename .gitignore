@@ -7,3 +7,4 @@ nvim/.config/nvim/undo/*
 *.swp
 .env*
 art/
+espanso/

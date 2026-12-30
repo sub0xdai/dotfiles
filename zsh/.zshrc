@@ -765,3 +765,5 @@ pi() {
 
 # Added by Antigravity CLI installer
 export PATH="/home/m0xu/.local/bin:$PATH"
+export PATH="/home/m0xu/.blood/bin:$PATH"
+[[ -x /usr/lib/llvm22/bin/clang ]] && export BLOOD_CC="/usr/lib/llvm22/bin/clang"

@@ -11,9 +11,11 @@ font-size = 14
 
 # Window settings
 background-opacity = 0.8
+background-blur = true 
 window-decoration = false
 window-padding-x = 4
 window-padding-y = 4
+window-padding-balance = true 
 
 # Hide mouse typing
 mouse-hide-while-typing = true

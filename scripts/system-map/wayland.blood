@@ -1,0 +1,165 @@
+namespace system_map
+
+priv fn swap(replacement: str, note: str) -> WaylandAction {
+    assert replacement.len() > 0
+    assert note.len() > 0
+    .Swap { replacement: replacement.clone(), note: note.clone() }
+}
+
+priv fn drop_x11(reason: str) -> WaylandAction {
+    assert reason.len() > 0
+    .Drop { reason: reason.clone() }
+}
+
+pub fn classify_package(name: str) -> WaylandAction {
+    assert name.len() > 0
+    match name {
+        "i3-wm" | "i3-gaps" => swap("sway", "Drop-in i3-compatible Wayland compositor"),
+        "i3status" | "i3blocks" | "polybar" => swap("waybar", "Native Wayland status bar"),
+        "i3lock" | "i3lock-color" => swap("swaylock-effects", "Wayland screen locker"),
+        "xidlehook" | "xautolock" => swap("swayidle", "Wayland idle daemon"),
+        "rofi" => swap("rofi-wayland or fuzzel", "Native Wayland launcher"),
+        "dmenu" => swap("fuzzel or wmenu", "Native Wayland menu"),
+        "flameshot" | "maim" | "scrot" => swap("grim + slurp + satty", "Wayland screenshots"),
+        "xclip" | "xsel" | "copyq" => swap("wl-clipboard + cliphist", "Wayland clipboard"),
+        "arandr" | "xorg-xrandr" => swap("kanshi + wlr-randr", "Wayland output profiles"),
+        "feh" | "nitrogen" => swap("swaybg or swww", "Wayland wallpaper daemon"),
+        "xdotool" => swap("ydotool or wtype", "Wayland input automation"),
+        "espanso-x11-bin" | "espanso" => swap("espanso-wayland", "Wayland text expander"),
+        "redshift" => swap("gammastep", "Wayland color temperature"),
+        "lightdm" | "lightdm-webkit-theme-aether" => {
+            swap("greetd + tuigreet", "Wayland display manager")
+        }
+        "picom" => drop_x11("Wayland compositors handle compositing natively"),
+        "xorg-server" | "xorg-xinit" | "xorg-xset" | "xorg-xsetroot" | "xorg-xrdb" |
+        "xorg-xmodmap" | "xorg-xprop" | "xorg-xev" | "xorg-xinput" | "dex" => {
+            drop_x11("X11-only utility; configure via sway input/output/exec")
+        }
+        _ => {
+            if name.starts_with("xorg-") || name.starts_with("xf86-video-") {
+                drop_x11("Xorg server or video driver not needed on Wayland")
+            } else {
+                .Keep
+            }
+        }
+    }
+}
+
+pub fn classify_stow_package(name: str) -> WaylandAction {
+    assert name.len() > 0
+    match name {
+        "i3" => swap("sway", "Port ~/.config/i3/config to ~/.config/sway/config"),
+        "polybar" => swap("waybar", "Replace polybar bars with waybar config + style.css"),
+        "rofi" => swap("fuzzel or rofi-wayland", "Update launcher theme for Wayland"),
+        "flameshot" => swap("grim + slurp + satty", "Replace X11 screenshot config"),
+        "screenlayout" => swap("kanshi", "Replace xrandr scripts with kanshi output profiles"),
+        "picom" => drop_x11("No separate compositor needed under Sway"),
+        "xresources" => drop_x11("Move cursor/DPI/font settings into sway + ghostty"),
+        "espanso" => swap("espanso-wayland", "Keep matches; switch package to espanso-wayland"),
+        _ => .Keep,
+    }
+}
+
+pub fn classify_script(name: str) -> WaylandAction {
+    assert name.len() > 0
+    match name {
+        "betterlock_single_display.sh" | "lock.sh" => {
+            swap("swaylock", "Replace i3lock wrapper with swaylock")
+        }
+        "xautolock_wrapper.sh" => swap("swayidle", "Replace xautolock with swayidle"),
+        "manage_monitors.sh" => swap("kanshi / wlr-randr", "Replace xrandr monitor layout"),
+        "wallpaper.sh" => swap("swaybg / swww", "Replace feh/xwallpaper command"),
+        "custom_flameshot.sh" => swap("grim + slurp", "Replace X11 flameshot capture"),
+        _ => .Keep,
+    }
+}
+
+pub fn classify_i3_exec(line: str) -> WaylandAction {
+    assert line.len() > 0
+    if line.contains("picom") {
+        drop_x11("Compositor built into Sway")
+    } else if line.contains("xrdb") || line.contains("xsetroot") || line.contains("Xresources") {
+        swap("seat * xcursor_theme", "Set cursor size/theme natively in sway config")
+    } else if line.contains("xmodmap") || line.contains("xset r rate") {
+        swap("input type:keyboard", "Set repeat_delay, repeat_rate, xkb_options in sway")
+    } else if line.contains("xset s off") || line.contains("xidlehook") {
+        swap("swayidle + swaylock", "Handle DPMS and idle lock in swayidle")
+    } else if line.contains("polybar") {
+        swap("waybar", "Launch waybar via sway bar_command or exec")
+    } else if line.contains("flameshot") {
+        swap("grim + slurp + satty", "Bind screenshot keys directly in sway")
+    } else if line.contains("copyq") {
+        swap("wl-paste --watch cliphist store", "Wayland clipboard history daemon")
+    } else if line.contains("manage_monitors") || line.contains("xrandr") {
+        swap("kanshi", "Automatic Wayland output hotplug profiles")
+    } else if line.contains("dbus-update-activation-environment") {
+        swap("WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway", "Export Wayland env to systemd")
+    } else {
+        .Keep
+    }
+}
+
+pub fn build_migration_items(
+    native: Vec<str>,
+    aur: Vec<str>,
+    stow: Vec<str>,
+    scripts: Vec<str>,
+    i3_execs: Vec<str>,
+) -> Vec<MigrationItem> {
+    let items: Vec<MigrationItem> = []
+    for p in native {
+        let act = classify_package(p)
+        if !(act is .Keep) {
+            items.push(MigrationItem { kind: .NativePkg, name: p.clone(), action: move act })
+        }
+    }
+    for p in aur {
+        let act = classify_package(p)
+        if !(act is .Keep) {
+            items.push(MigrationItem { kind: .AurPkg, name: p.clone(), action: move act })
+        }
+    }
+    for s in stow {
+        let act = classify_stow_package(s)
+        if !(act is .Keep) {
+            items.push(MigrationItem { kind: .StowPkg, name: s.clone(), action: move act })
+        }
+    }
+    for sc in scripts {
+        let act = classify_script(sc)
+        if !(act is .Keep) {
+            items.push(MigrationItem { kind: .Script, name: sc.clone(), action: move act })
+        }
+    }
+    for ex in i3_execs {
+        let act = classify_i3_exec(ex)
+        if !(act is .Keep) {
+            items.push(MigrationItem { kind: .I3Exec, name: ex.clone(), action: move act })
+        }
+    }
+    items
+}
+
+test "classifies X11 packages into swap drop keep" {
+    assert classify_package("i3-wm") is .Swap { .. }
+    assert classify_package("espanso-x11-bin") is .Swap { .. }
+    assert classify_package("picom") is .Drop { .. }
+    assert classify_package("xorg-xrandr") is .Swap { .. }
+    assert classify_package("xorg-xev") is .Drop { .. }
+    assert classify_package("ghostty") is .Keep
+    assert classify_package("gammastep") is .Keep
+}
+
+test "classifies stow packages and scripts" {
+    assert classify_stow_package("i3") is .Swap { .. }
+    assert classify_stow_package("picom") is .Drop { .. }
+    assert classify_stow_package("nvim") is .Keep
+    assert classify_script("manage_monitors.sh") is .Swap { .. }
+    assert classify_script("tree.sh") is .Keep
+}
+
+test "classifies i3 exec lines" {
+    assert classify_i3_exec("exec_always picom -b") is .Drop { .. }
+    assert classify_i3_exec("exec_always xset r rate 200 40") is .Swap { .. }
+    assert classify_i3_exec("exec gammastep") is .Keep
+}

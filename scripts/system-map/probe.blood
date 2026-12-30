@@ -1,0 +1,343 @@
+namespace system_map
+
+priv fn run_cmd(program: str, args: Vec<str>, cwd: str) -> Result<str, str>
+    needs { std.sys.Process }
+{
+    assert program.len() > 0
+    let cmd = std.sys.command(program)
+    cmd.args = args.clone()
+    cmd.cwd = cwd.clone()
+    cmd.timeout_ns = PROBE_TIMEOUT_NS
+    try {
+        let out = std.sys.Process.run(cmd)?
+        .Ok(out.stdout)
+    } catch {
+        std.sys.IoError { path, .. } => .Err("io error: $path")
+        std.sys.Nonzero { .. } => .Err("nonzero exit: $program")
+    }
+}
+
+pub fn split_nonempty_sorted(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for raw in text.lines() {
+        let trimmed = raw.trim()
+        if trimmed.len() > 0 && out.len() < MAX_ITEMS {
+            out.push(trimmed)
+        }
+    }
+    out.sort()
+    out
+}
+
+priv fn probe_lines(program: str, args: Vec<str>, cwd: str) -> ProbeList
+    needs { std.sys.Process }
+{
+    assert program.len() > 0
+    match run_cmd(program, args, cwd) {
+        .Ok(stdout) => probe_ok(split_nonempty_sorted(stdout))
+        .Err(reason) => probe_unavailable(reason)
+    }
+}
+
+priv fn probe_first_token_lines(program: str, args: Vec<str>, cwd: str) -> ProbeList
+    needs { std.sys.Process }
+{
+    assert program.len() > 0
+    match run_cmd(program, args, cwd) {
+        .Ok(stdout) => {
+            let out: Vec<str> = []
+            for raw in stdout.lines() {
+                let trimmed = raw.trim()
+                if trimmed.len() == 0 {
+                    continue
+                }
+                let parts = trimmed.split(" ")
+                if parts.get_cloned(0) is .Some(first) {
+                    if first.len() > 0 && out.len() < MAX_ITEMS {
+                        out.push(first)
+                    }
+                }
+            }
+            out.sort()
+            probe_ok(move out)
+        }
+        .Err(reason) => probe_unavailable(reason)
+    }
+}
+
+priv fn probe_dir_names(dir_path: str, exclude_rustup: bool) -> ProbeList
+    needs { std.sys.Fs }
+{
+    assert dir_path.len() > 0
+    let exists = std.sys.Fs.exists(dir_path) catch {
+        std.sys.IoError { .. } => false
+    }
+    if !exists {
+        return probe_unavailable("directory not found: $dir_path")
+    }
+    try {
+        let entries = std.sys.Fs.list(dir_path)?
+        let out: Vec<str> = []
+        for entry in entries {
+            if entry.name.starts_with(".") {
+                continue
+            }
+            if exclude_rustup && is_rustup_shim(entry.name) {
+                continue
+            }
+            if out.len() < MAX_ITEMS {
+                out.push(entry.name.clone())
+            }
+        }
+        out.sort()
+        probe_ok(move out)
+    } catch {
+        std.sys.IoError { path, .. } => probe_unavailable("io error: $path")
+    }
+}
+
+priv fn is_rustup_shim(name: str) -> bool {
+    match name {
+        "cargo" | "cargo-clippy" | "cargo-fmt" | "cargo-miri" | "clippy-driver" |
+        "rls" | "rust-analyzer" | "rustc" | "rustdoc" | "rustfmt" |
+        "rust-gdb" | "rust-gdbgui" | "rust-lldb" | "rustup" => true
+        _ => false
+    }
+}
+
+pub fn scan_stow_packages(dotfiles_dir: str) -> Vec<str>
+    needs { std.sys.Fs }
+{
+    assert dotfiles_dir.len() > 0
+    let out: Vec<str> = []
+    let entries = std.sys.Fs.list(dotfiles_dir) catch {
+        std.sys.IoError { .. } => return out
+    }
+    for entry in entries {
+        if entry.name.starts_with(".") {
+            continue
+        }
+        let child = std.path.join(dotfiles_dir, entry.name)
+        let sub = std.sys.Fs.list(child) catch {
+            std.sys.IoError { .. } => continue
+        }
+        let has_dot = for s in sub {
+            if s.name.starts_with(".") {
+                break true
+            }
+        } else {
+            false
+        }
+        if has_dot && out.len() < MAX_ITEMS {
+            out.push(entry.name.clone())
+        }
+    }
+    out.sort()
+    out
+}
+
+pub fn extract_i3_execs(config_text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for raw in config_text.lines() {
+        let trimmed = raw.trim()
+        let is_exec = trimmed.starts_with("exec ") || trimmed.starts_with("exec_always ")
+        if is_exec && out.len() < MAX_ITEMS {
+            out.push(trimmed)
+        }
+    }
+    out
+}
+
+priv fn read_i3_execs(dotfiles_dir: str) -> Vec<str>
+    needs { std.sys.Fs }
+{
+    assert dotfiles_dir.len() > 0
+    let cfg = std.path.join(dotfiles_dir, "i3/.config/i3/config")
+    let text = std.sys.Fs.read_text(cfg) catch {
+        std.sys.IoError { .. } => return []
+        std.Malformed { .. } => return []
+    }
+    extract_i3_execs(text)
+}
+
+priv fn read_pi_packages(home_dir: str) -> Vec<str>
+    needs { std.sys.Fs }
+{
+    assert home_dir.len() > 0
+    let path = std.path.join(home_dir, ".pi/agent/settings.json")
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => return []
+        std.Malformed { .. } => return []
+    }
+    let doc = std.json.Value.parse(text) catch {
+        std.json.Bad { .. } => return []
+    }
+    let out: Vec<str> = []
+    let .Some(pkgs) = doc.get_view("packages") else { return out }
+    let n = pkgs.len()
+    for i in 0..n {
+        let .Some(item) = pkgs.at_view(i) else { continue }
+        if item.as_str() is .Some(s) {
+            out.push(s)
+        } else if item.get_view("source") is .Some(src) {
+            if src.as_str() is .Some(s) {
+                out.push(s)
+            }
+        }
+    }
+    out.sort()
+    out
+}
+
+priv fn count_agy_skills(home_dir: str) -> u64
+    needs { std.sys.Fs }
+{
+    assert home_dir.len() > 0
+    let path = std.path.join(home_dir, ".gemini/config/skills.json")
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => return 0
+        std.Malformed { .. } => return 0
+    }
+    let doc = std.json.Value.parse(text) catch {
+        std.json.Bad { .. } => return 0
+    }
+    let .Some(entries) = doc.get_view("entries") else { return 0 }
+    let total: u64 = 0
+    let n = entries.len()
+    for i in 0..n {
+        let .Some(entry) = entries.at_view(i) else { continue }
+        if entry.get_view("include_only") is .Some(inc) {
+            total += inc.len()
+        }
+    }
+    total
+}
+
+priv fn probe_single_line(program: str, args: Vec<str>, cwd: str, fallback: str) -> str
+    needs { std.sys.Process }
+{
+    match run_cmd(program, args, cwd) {
+        .Ok(stdout) => {
+            let trimmed = stdout.trim()
+            if trimmed.len() > 0 { trimmed } else { fallback.clone() }
+        }
+        .Err(_) => fallback.clone()
+    }
+}
+
+priv fn probe_harnesses(home_dir: str) -> HarnessState
+    needs { std.sys.Fs, std.sys.Process }
+{
+    assert home_dir.len() > 0
+    let pi_dir = std.path.join(home_dir, ".pi")
+    let pi_head = probe_single_line("git", ["rev-parse", "--short", "HEAD"], pi_dir, "unknown")
+    let pi_packages = read_pi_packages(home_dir)
+    let n0x_path = std.path.join(home_dir, ".gemini/config/plugins/n0x-harness/plugin.json")
+    let n0x_present = std.sys.Fs.exists(n0x_path) catch {
+        std.sys.IoError { .. } => false
+    }
+    let agy_skills = count_agy_skills(home_dir)
+    let blood_bin = std.path.join(home_dir, ".blood/bin/blood")
+    let blood_ver = probe_single_line(blood_bin, ["--version"], "", "not installed")
+    let tc_dir = std.path.join(home_dir, ".blood/toolchains")
+    let tc_probe = probe_dir_names(tc_dir, false)
+    HarnessState {
+        pi_head: move pi_head,
+        pi_packages: move pi_packages,
+        n0x_harness_present: n0x_present,
+        agy_skills_count: agy_skills,
+        blood_version: move blood_ver,
+        blood_toolchains: move tc_probe.items,
+    }
+}
+
+priv fn probe_hostname() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let raw = std.sys.Fs.read_text("/etc/hostname") catch {
+        std.sys.IoError { .. } => return probe_single_line("uname", ["-n"], "", "unknown")
+        std.Malformed { .. } => return probe_single_line("uname", ["-n"], "", "unknown")
+    }
+    let trimmed = raw.trim()
+    if trimmed.len() > 0 {
+        trimmed
+    } else {
+        probe_single_line("uname", ["-n"], "", "unknown")
+    }
+}
+
+pub fn collect_system_map(home_dir: str, dotfiles_dir: str) -> SystemMap
+    needs { std.sys.Fs, std.sys.Process, std.tasks.Tasks }
+{
+    assert home_dir.len() > 0
+    assert dotfiles_dir.len() > 0
+    let (native, aur, mise, sys_units, usr_units) = all {
+        probe_lines("pacman", ["-Qqen"], ""),
+        probe_lines("pacman", ["-Qqem"], ""),
+        probe_lines("mise", ["ls", "--installed", "--no-header"], ""),
+        probe_first_token_lines(
+            "systemctl",
+            ["list-unit-files", "--state=enabled", "--no-legend", "--no-pager"],
+            "",
+        ),
+        probe_first_token_lines(
+            "systemctl",
+            ["--user", "list-unit-files", "--state=enabled", "--no-legend", "--no-pager"],
+            "",
+        ),
+    }
+    let cargo_bins = probe_dir_names(std.path.join(home_dir, ".cargo/bin"), true)
+    let uv_tools = probe_dir_names(std.path.join(home_dir, ".local/share/uv/tools"), false)
+    let stow_pkgs = scan_stow_packages(dotfiles_dir)
+    let scripts_probe = probe_dir_names(std.path.join(dotfiles_dir, "scripts"), false)
+    let i3_execs = read_i3_execs(dotfiles_dir)
+    let harnesses = probe_harnesses(home_dir)
+    let hostname = probe_hostname()
+    let kernel = probe_single_line("uname", ["-r"], "", "unknown")
+    let dot_head = probe_single_line(
+        "git",
+        ["rev-parse", "--short", "HEAD"],
+        dotfiles_dir,
+        "unknown",
+    )
+    let migration = build_migration_items(
+        native.items,
+        aur.items,
+        stow_pkgs,
+        scripts_probe.items,
+        i3_execs,
+    )
+    SystemMap {
+        hostname: move hostname,
+        kernel: move kernel,
+        dotfiles_dir: dotfiles_dir.clone(),
+        dotfiles_head: move dot_head,
+        native_packages: move native,
+        aur_packages: move aur,
+        mise_tools: move mise,
+        cargo_bins: move cargo_bins,
+        uv_tools: move uv_tools,
+        system_units: move sys_units,
+        user_units: move usr_units,
+        stow_packages: move stow_pkgs,
+        dotfiles_scripts: move scripts_probe.items,
+        i3_execs: move i3_execs,
+        harnesses: move harnesses,
+        wayland_migration: move migration,
+    }
+}
+
+test "extracts i3 exec and exec_always lines" {
+    let cfg = "set $$mod Mod4\nexec_always picom -b\n# exec ignored\nexec gammastep\n"
+    let found = extract_i3_execs(cfg)
+    assert found.len() == 2
+    assert found.get_cloned(0) == .Some("exec_always picom -b")
+    assert found.get_cloned(1) == .Some("exec gammastep")
+}
+
+test "splits trims and sorts lines" {
+    let lines = split_nonempty_sorted("  zsh \n\n  alacritty\n")
+    assert lines.len() == 2
+    assert lines.get_cloned(0) == .Some("alacritty")
+    assert lines.get_cloned(1) == .Some("zsh")
+}
