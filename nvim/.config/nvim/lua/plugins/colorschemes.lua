@@ -2,9 +2,6 @@ return {
 	{
 		"zenbones-theme/zenbones.nvim",
 		dependencies = "rktjmp/lush.nvim",
-		-- Not set as active — switch manually with :colorscheme zenbones (or any variant)
-		-- Available: zenbones, zenwritten, neobones, vimbones, rosebones, forestbones,
-		--            nordbones, tokyobones, seoulbones, duckbones, zenburned, kanagawabones
 		lazy = true,
 		config = function()
 			local variants = { "zenbones", "zenwritten", "neobones", "vimbones",
@@ -13,8 +10,6 @@ return {
 			for _, v in ipairs(variants) do
 				vim.g[v .. "_transparent_background"] = true
 			end
-			-- vim.g.zenbones_darken_comments = 45
-			-- vim.g.zenbones_lightness = "dim" -- bright | dim | stark | warm
 		end,
 	},
 	{
@@ -35,14 +30,12 @@ return {
 					strings = "none",
 					variables = "none",
 
-					-- keywords
 					keywords = "none",
 					keyword_return = "none",
 					keywords_loop = "none",
 					keywords_label = "none",
 					keywords_exception = "none",
 
-					-- builtin
 					builtin_constants = "none",
 					builtin_functions = "none",
 					builtin_types = "none",
@@ -52,10 +45,6 @@ return {
 					func = "#bc96b0",
 					keyword = "#4f5066",
 					string = "#d4bd98",
-					--string = "#8a739a",
-					--string = "#f2e6ff",
-					--number = "#f2e6ff",
-					--string = "#d8d5b1",
 					number = "#8f729e",
 					type = "#dcaed7",
 
@@ -71,8 +60,6 @@ return {
 	},
 	{
 		"webhooked/kanso.nvim",
-		-- Not active - switch manually with :colorscheme kanso-ink
-		-- variants: kanso-zen, kanso-ink, kanso-mist (dark) | kanso-pearl (light)
 		config = function()
 			require("kanso").setup({
 				transparent = true,
@@ -90,28 +77,27 @@ return {
 	},
 	{
 		"oskarnurm/koda.nvim",
-		-- variants: koda (auto dark/light), koda-dark, koda-light, koda-moss, koda-glade
 		lazy = false,
 		priority = 1000,
 		config = function()
-			require("koda").setup({ transparent = true })
-			-- Persisted pick from <leader>tc; fallback default below.
-			-- Change this line to set a new startup default theme.
+			require("koda").setup({
+				transparent = true,
+				on_highlights = function(hl, c)
+					hl.Visual = { bg = c.dim, fg = c.emphasis }
+				end,
+			})
 			local theme_file = vim.fn.stdpath("data") .. "/base_theme.txt"
 			local fh = io.open(theme_file, "r")
 			local saved = fh and fh:read("*l") or nil
 			if fh then
 				fh:close()
 			end
-			-- boundary parse: only accept a sane colorscheme name
 			local base_theme = saved and saved:match("^[%w_%-]+$") or "koda"
 			if not pcall(vim.cmd, "colorscheme " .. base_theme) then
 				base_theme = "koda"
 				vim.cmd("colorscheme koda")
 			end
 
-			-- Monochrome markdown: switch to zenwritten (monochrome zenbones)
-			-- for markdown buffers, back to base_theme elsewhere. Toggle <leader>tm.
 			local md_mono = true
 			local current = base_theme
 			local function set_scheme(name)
@@ -123,8 +109,6 @@ return {
 
 			vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter" }, {
 				callback = function()
-					-- schedule: lazy.nvim's colorscheme autoload isn't active
-					-- during startup buffer events
 					vim.schedule(function()
 						if vim.bo.filetype == "markdown" then
 							if md_mono then
@@ -144,8 +128,6 @@ return {
 				end
 			end, { desc = "Toggle monochrome (zenwritten) markdown theme" })
 
-			-- Theme selector: pick any installed colorscheme with live preview.
-			-- The pick becomes the base theme for the markdown swap too.
 			vim.keymap.set("n", "<leader>tc", function()
 				Snacks.picker.colorschemes({
 					confirm = function(picker, item)

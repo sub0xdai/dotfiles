@@ -12,18 +12,18 @@ $python\
 $character"""
 
 [directory]
-style = "#8ba4b0" # Kanso soft blue
+style = "#dcc08e" 
 
 [character]
 # Explicitly control the position with no newline
 format = "$symbol"
-success_symbol = "[λ ](#888888)" # muted gray with space after lambda
-error_symbol = "[λ ](#c4746e)"   # Kanso coral for errors with space after lambda
-vimcmd_symbol = "[λ ](#8ba4b0)"  # Kanso steel blue for vim with space after lambda
+success_symbol = "[ † ](#888888)" # muted gray with space after lambda
+error_symbol = "[ † ](#c4746e)"   # Kanso coral for errors with space after lambda
+vimcmd_symbol = "[ † ](#8ba4b0)"  # Kanso steel blue for vim with space after lambda
 
 [git_branch]
 format = "[$branch]($style)"
-style = "#8a9a7b" # Kanso sage
+style = "#8ba4b0" 
 
 [git_status]
 format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](218)( $ahead_behind)]($style)[( $stashed)](#e6c384)"
