@@ -19,6 +19,7 @@ window-padding-balance = true
 
 # Hide mouse typing
 mouse-hide-while-typing = true
+app-notifications = no-clipboard-copy
 
 # Theme
 config-file = ?auto/theme.ghostty
